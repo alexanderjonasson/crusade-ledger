@@ -1,24 +1,32 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   StyleSheet,
   ActivityIndicator,
   Pressable,
+  Linking,
   useWindowDimensions,
 } from "react-native";
 import axios from "axios";
+import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import ArmySummary from "../components/ArmySummary";
+import FactionCard from "../components/FactionCard";
+import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
-import { GOLD, getFactionInfo } from "../theme/factions";
+import { GOLD, groupByAllegiance } from "../theme/factions";
+import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
+import { POINT_LIMITS } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { Faction, RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Factions">;
 
-const CONTENT_MAX_WIDTH = 1056;
+const CONTENT_MAX_WIDTH = 1120;
+const PADDING = 20;
+const GAP = 16;
+const REPO_URL = "https://github.com/alexanderjonasson/warhammer-army-builder";
 
 function getColumns(width: number) {
   if (width > 1000) return 3;
@@ -30,8 +38,16 @@ export default function FactionsScreen({ navigation }: Props) {
   const [factions, setFactions] = useState<Faction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { armyUnits, totalPoints, pointLimit } = useArmy();
   const { width } = useWindowDimensions();
+
+  const contentWidth = Math.min(width, CONTENT_MAX_WIDTH) - PADDING * 2;
   const numColumns = getColumns(width);
+  const cardWidth = (contentWidth - GAP * (numColumns - 1)) / numColumns;
+  const isWide = width > 700;
+
+  const sections = useMemo(() => groupByAllegiance(factions), [factions]);
+  const totalUnits = factions.reduce((sum, faction) => sum + faction.unitCount, 0);
 
   const loadFactions = useCallback(() => {
     setLoading(true);
@@ -60,76 +76,123 @@ export default function FactionsScreen({ navigation }: Props) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.retryButton} onPress={loadFactions}>
-          <Text style={styles.retryText}>Try again</Text>
+        <Pressable style={styles.primaryButton} onPress={loadFactions}>
+          <Text style={styles.primaryButtonText}>Try again</Text>
         </Pressable>
       </View>
     );
   }
 
-  const totalUnits = factions.reduce((sum, faction) => sum + faction.unitCount, 0);
-
-  // Fill the last row with invisible spacers so a lone card keeps the same
-  // width as the others instead of stretching across the whole row.
-  const spacerCount = (numColumns - (factions.length % numColumns)) % numColumns;
-  const gridItems: (Faction | null)[] = [...factions, ...Array(spacerCount).fill(null)];
+  const stats = [
+    { value: factions.length, label: "Factions" },
+    { value: totalUnits, label: "Units" },
+    { value: POINT_LIMITS.length, label: "Game sizes" },
+  ];
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={gridItems}
-        key={numColumns}
-        numColumns={numColumns}
-        keyExtractor={(item, index) => item?.name ?? `spacer-${index}`}
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>Warhammer 40K Army Builder</Text>
-            <Text style={styles.subtitle}>Choose a faction to browse its units</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
+      showsVerticalScrollIndicator={false}>
+      {/* Hero */}
+      <View style={styles.hero}>
+        <LinearGradient
+          colors={["rgba(212,175,55,0.16)", "rgba(212,175,55,0.02)", "rgba(15,16,18,0)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <MaterialCommunityIcons
+          name="sword-cross"
+          size={isWide ? 260 : 180}
+          color="rgba(212,175,55,0.06)"
+          style={styles.watermark}
+        />
 
-            <ArmySummary onOpenArmy={() => navigation.navigate("Army")} />
+        <Text style={styles.overline}>WARHAMMER 40,000</Text>
+        <Text style={[styles.title, !isWide && styles.titleNarrow]}>Army Builder</Text>
+        <Text style={styles.lead}>
+          Browse every faction, inspect their units and build an army that fits your
+          game&apos;s points limit.
+        </Text>
 
-            <Pressable
-              style={({ pressed }) => [styles.allUnits, pressed && styles.pressed]}
-              onPress={() => navigation.navigate("Units", {})}
-              accessibilityRole="button">
-              <MaterialCommunityIcons name="magnify" size={22} color={GOLD} />
-              <Text style={styles.allUnitsText}>
-                Search all {totalUnits} units across {factions.length} factions
-              </Text>
-            </Pressable>
+        <View style={styles.stats}>
+          {stats.map((stat) => (
+            <View key={stat.label} style={styles.stat}>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={[styles.actions, !isWide && styles.actionsNarrow]}>
+          <Pressable
+            style={({ pressed }) => [styles.primaryButton, styles.actionButton, pressed && styles.pressed]}
+            onPress={() => navigation.navigate("Units", {})}
+            accessibilityRole="button">
+            <MaterialCommunityIcons name="magnify" size={20} color="#0f1012" />
+            <Text style={styles.primaryButtonText}>Search all {totalUnits} units</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
+            onPress={() => navigation.navigate("Army")}
+            accessibilityRole="button">
+            <MaterialCommunityIcons name="sword" size={18} color={GOLD} />
+            <Text style={styles.secondaryButtonText}>
+              {armyUnits.length > 0
+                ? `Your army · ${armyUnits.length} units · ${totalPoints}${
+                    pointLimit !== null ? ` / ${pointLimit}` : ""
+                  } pts`
+                : "Open the army builder"}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Factions grouped by allegiance */}
+      {sections.map(({ allegiance, factions: members }) => (
+        <View key={allegiance.name} style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name={allegiance.icon} size={22} color={GOLD} />
+            <Text style={styles.sectionTitle}>{allegiance.name}</Text>
+            <View style={styles.sectionLine} />
+            <Text style={styles.sectionCount}>{members.length} factions</Text>
           </View>
-        }
-        renderItem={({ item }) => {
-          if (!item) return <View style={styles.cardWide} />;
-          const info = getFactionInfo(item.name);
-          return (
-            <Pressable
-              style={({ pressed }) => [
-                styles.card,
-                numColumns > 1 && styles.cardWide,
-                { borderTopColor: info.color },
-                pressed && styles.pressed,
-              ]}
-              onPress={() => navigation.navigate("Units", { faction: item.name })}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.name}, ${item.unitCount} units`}>
-              <View style={[styles.iconCircle, { borderColor: info.color }]}>
-                <MaterialCommunityIcons name={info.icon} size={30} color={info.color} />
-              </View>
-              <Text style={styles.factionName}>{item.name}</Text>
-              <Text style={styles.tagline}>{info.tagline}</Text>
-              <Text style={[styles.unitCount, { color: info.color }]}>
-                {item.unitCount} units
-              </Text>
-            </Pressable>
-          );
-        }}
-      />
-    </View>
+          <Text style={styles.sectionDescription}>{allegiance.description}</Text>
+
+          <View style={styles.grid}>
+            {members.map((faction) => (
+              <FactionCard
+                key={faction.name}
+                name={faction.name}
+                unitCount={faction.unitCount}
+                width={cardWidth}
+                onPress={() => navigation.navigate("Units", { faction: faction.name })}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+
+      {/* Footer */}
+      <View style={styles.footer}>
+        <Text style={styles.footerStack}>
+          React Native · Expo · TypeScript · Express · MongoDB
+        </Text>
+        <Pressable
+          style={styles.footerLink}
+          onPress={() => Linking.openURL(REPO_URL)}
+          accessibilityRole="link">
+          <MaterialCommunityIcons name="github" size={18} color={GOLD} />
+          <Text style={styles.footerLinkText}>View the source on GitHub</Text>
+        </Pressable>
+        <Text style={styles.disclaimer}>
+          Fan project made for learning. Not affiliated with Games Workshop. Points are
+          approximate.
+        </Text>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -138,97 +201,175 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#0f1012",
   },
-  list: {
-    flex: 1,
+  content: {
     width: "100%",
-  },
-  listContent: {
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 30,
+    paddingHorizontal: PADDING,
+    paddingTop: 12,
+    paddingBottom: 40,
   },
-  header: {
-    marginBottom: 16,
-    gap: 12,
+  hero: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(212,175,55,0.18)",
+    paddingHorizontal: 28,
+    paddingVertical: 32,
+    overflow: "hidden",
+    marginBottom: 36,
+    backgroundColor: "#131316",
+  },
+  watermark: {
+    position: "absolute",
+    right: -30,
+    top: -20,
+  },
+  overline: {
+    color: GOLD,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 4,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 30,
-    color: GOLD,
-    textAlign: "center",
-    fontWeight: "800",
-    letterSpacing: 2,
-  },
-  subtitle: {
-    color: "#9e9788",
-    textAlign: "center",
-    fontSize: 14,
+    color: "#f3e7c3",
+    fontFamily: DISPLAY_FONT,
+    fontSize: 52,
+    lineHeight: 60,
     marginBottom: 12,
   },
-  allUnits: {
+  titleNarrow: {
+    fontSize: 36,
+    lineHeight: 44,
+  },
+  lead: {
+    color: "#b9b2a3",
+    fontSize: 16,
+    lineHeight: 24,
+    maxWidth: 560,
+  },
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 28,
+    marginTop: 24,
+  },
+  stat: {
+    borderLeftWidth: 2,
+    borderLeftColor: GOLD,
+    paddingLeft: 12,
+  },
+  statValue: {
+    color: "#f3f0e8",
+    fontSize: 26,
+    fontWeight: "800",
+  },
+  statLabel: {
+    color: "#8f897c",
+    fontSize: 12,
+    textTransform: "uppercase",
+    letterSpacing: 1.5,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 28,
+  },
+  actionsNarrow: {
+    flexDirection: "column",
+  },
+  actionButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: "#1a1b1f",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 18,
     paddingVertical: 12,
+    borderRadius: 10,
   },
-  allUnitsText: {
-    color: "#c1bbaf",
+  primaryButton: {
+    backgroundColor: GOLD,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  primaryButtonText: {
+    color: "#0f1012",
+    fontWeight: "800",
     fontSize: 15,
   },
-  row: {
-    gap: 16,
-  },
-  card: {
-    marginBottom: 16,
-    backgroundColor: "#1a1b1f",
-    borderRadius: 16,
+  secondaryButton: {
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-    borderTopWidth: 4,
-    padding: 20,
-    alignItems: "center",
+    borderColor: "rgba(212,175,55,0.5)",
+    backgroundColor: "rgba(15,16,18,0.6)",
   },
-  cardWide: {
-    flex: 1,
+  secondaryButtonText: {
+    color: "#f3e7c3",
+    fontWeight: "700",
+    fontSize: 15,
   },
   pressed: {
     opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
-  iconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
+  section: {
+    marginBottom: 36,
+  },
+  sectionHeader: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-    backgroundColor: "#111215",
+    gap: 10,
   },
-  factionName: {
-    color: "#f3f0e8",
-    fontSize: 19,
-    fontWeight: "800",
-    textAlign: "center",
-    marginBottom: 6,
+  sectionTitle: {
+    color: "#f3e7c3",
+    fontFamily: HEADING_FONT,
+    fontSize: 24,
   },
-  tagline: {
-    color: "#a8a295",
+  sectionLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "rgba(212,175,55,0.25)",
+    marginHorizontal: 6,
+  },
+  sectionCount: {
+    color: "#8f897c",
     fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
-    marginBottom: 10,
   },
-  unitCount: {
+  sectionDescription: {
+    color: "#8f897c",
     fontSize: 14,
-    fontWeight: "800",
+    marginTop: 6,
+    marginBottom: 16,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: GAP,
+  },
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+    paddingTop: 24,
+    alignItems: "center",
+    gap: 10,
+  },
+  footerStack: {
+    color: "#8f897c",
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
+  footerLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  footerLinkText: {
+    color: GOLD,
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  disclaimer: {
+    color: "#5f5b53",
+    fontSize: 12,
+    textAlign: "center",
   },
   center: {
     flex: 1,
@@ -247,15 +388,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 16,
     paddingHorizontal: 24,
-  },
-  retryButton: {
-    backgroundColor: GOLD,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  retryText: {
-    color: "#000",
-    fontWeight: "700",
   },
 });
