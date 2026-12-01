@@ -4,6 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { getFactionInfo } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
+import { withAlpha } from "../theme/colors";
+import FactionEmblem from "./FactionEmblem";
 
 type Props = {
   name: string;
@@ -11,11 +13,6 @@ type Props = {
   width: number;
   onPress: () => void;
 };
-
-// "#rrggbb" + alpha, e.g. withAlpha("#ff0000", 0.2) -> "#ff000033"
-function withAlpha(hex: string, alpha: number) {
-  return hex + Math.round(alpha * 255).toString(16).padStart(2, "0");
-}
 
 export default function FactionCard({ name, unitCount, width, onPress }: Props) {
   const info = getFactionInfo(name);
@@ -42,13 +39,7 @@ export default function FactionCard({ name, unitCount, width, onPress }: Props) 
       />
 
       <View style={styles.row}>
-        <View
-          style={[
-            styles.emblem,
-            { borderColor: info.color, shadowColor: info.color, backgroundColor: withAlpha(info.color, 0.08) },
-          ]}>
-          <MaterialCommunityIcons name={info.icon} size={28} color={info.color} />
-        </View>
+        <FactionEmblem faction={name} />
 
         <View style={styles.text}>
           <Text style={styles.name} numberOfLines={1}>
@@ -98,17 +89,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-  },
-  emblem: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
   },
   text: {
     flex: 1,

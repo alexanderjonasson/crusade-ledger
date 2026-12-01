@@ -10,22 +10,32 @@ import {
   useWindowDimensions,
 } from "react-native";
 import axios from "axios";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
 import { GOLD, getFactionColor, getFactionInfo } from "../theme/factions";
+import { HEADING_FONT } from "../theme/fonts";
+import { COLORS } from "../theme/colors";
 import ArmySummary from "../components/ArmySummary";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
+import FactionEmblem from "../components/FactionEmblem";
+import ScreenBackground from "../components/ScreenBackground";
+import TintedCard from "../components/TintedCard";
+import UnitCard from "../components/UnitCard";
 import { EMPTY_FILTER, filterUnits, uniqueValues, type UnitFilter } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList, Unit } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Units">;
 
-const CARD_MAX_WIDTH = 520;
-const GRID_GAP = 16;
-const CONTENT_MAX_WIDTH = CARD_MAX_WIDTH * 2 + GRID_GAP;
+const CONTENT_MAX_WIDTH = 1240;
+const GAP = 16;
+
+function getColumns(width: number) {
+  if (width > 1100) return 3;
+  if (width > 700) return 2;
+  return 1;
+}
 
 // Lists one faction's units, or every unit when no faction is given
 export default function UnitsScreen({ navigation, route }: Props) {
@@ -34,15 +44,19 @@ export default function UnitsScreen({ navigation, route }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<UnitFilter>(EMPTY_FILTER);
-  const { addUnit, removeUnit } = useArmy();
+  const { armyUnits, addUnit, removeUnit } = useArmy();
   const { width } = useWindowDimensions();
-  const numColumns = width > 900 ? 2 : 1;
+  const numColumns = getColumns(width);
 
   const factions = useMemo(() => uniqueValues(units, "faction"), [units]);
   const roles = useMemo(() => uniqueValues(units, "role"), [units]);
   const visibleUnits = useMemo(() => filterUnits(units, filter), [units, filter]);
   const isFiltered =
     filter.query !== "" || filter.faction !== null || filter.role !== null;
+
+  // Fill the last row with spacers so a lone card keeps its width
+  const spacerCount = (numColumns - (visibleUnits.length % numColumns)) % numColumns;
+  const gridItems: (Unit | null)[] = [...visibleUnits, ...Array(spacerCount).fill(null)];
 
   // Tapping the selected chip again clears that filter
   const toggle = (field: "faction" | "role", value: string) =>
@@ -65,11 +79,14 @@ export default function UnitsScreen({ navigation, route }: Props) {
     loadUnits();
   }, [loadUnits]);
 
+  const accent = faction ? getFactionColor(faction) : GOLD;
+
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={GOLD} />
-        <Text style={styles.loadingText}>Loading units...</Text>
+        <ScreenBackground accent={accent} />
+        <ActivityIndicator size="large" color={accent} />
+        <Text style={[styles.loadingText, { color: accent }]}>Loading units...</Text>
       </View>
     );
   }
@@ -77,9 +94,10 @@ export default function UnitsScreen({ navigation, route }: Props) {
   if (error) {
     return (
       <View style={styles.center}>
+        <ScreenBackground accent={accent} />
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.builderButton} onPress={loadUnits}>
-          <Text style={styles.builderButtonText}>Try again</Text>
+        <Pressable style={styles.retryButton} onPress={loadUnits}>
+          <Text style={styles.retryText}>Try again</Text>
         </Pressable>
       </View>
     );
@@ -89,20 +107,24 @@ export default function UnitsScreen({ navigation, route }: Props) {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.titleRow}>
+      <TintedCard color={accent} strength={0.18} style={styles.hero}>
         <BackButton onPress={() => navigation.goBack()} />
-        <View style={styles.titleBlock}>
-          <View style={styles.titleLine}>
-            {info && <MaterialCommunityIcons name={info.icon} size={28} color={info.color} />}
-            <Text style={[styles.title, info && { color: info.color }]}>
+        <View style={styles.heroBody}>
+          {faction && <FactionEmblem faction={faction} size={72} />}
+          <View style={styles.heroText}>
+            <Text style={[styles.title, { color: info ? info.color : COLORS.heading }]}>
               {faction ?? "All Units"}
             </Text>
+            <Text style={styles.subtitle}>
+              {info ? info.tagline : "Search and filter every unit in every faction."}
+            </Text>
+            <Text style={styles.heroStats}>
+              {units.length} units · {roles.length} roles
+              {!faction && ` · ${factions.length} factions`}
+            </Text>
           </View>
-          <Text style={styles.subtitle}>
-            {info ? info.tagline : "Search and filter every unit in every faction"}
-          </Text>
         </View>
-      </View>
+      </TintedCard>
 
       <ArmySummary onOpenArmy={() => navigation.navigate("Army")} />
 
@@ -142,7 +164,7 @@ export default function UnitsScreen({ navigation, route }: Props) {
           ))}
           {isFiltered && (
             <Pressable onPress={() => setFilter(EMPTY_FILTER)}>
-              <Text style={styles.clearFilters}>Clear filters</Text>
+              <Text style={[styles.clearFilters, { color: accent }]}>Clear filters</Text>
             </Pressable>
           )}
         </View>
@@ -155,91 +177,51 @@ export default function UnitsScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container}>
+      <ScreenBackground accent={accent} />
       <FlatList
-        data={visibleUnits}
+        data={gridItems}
         ListHeaderComponent={header}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>No units match your filters.</Text>
-        }
+        ListEmptyComponent={<Text style={styles.emptyText}>No units match your filters.</Text>}
         key={numColumns}
         numColumns={numColumns}
-        keyExtractor={(item) => item._id}
+        keyExtractor={(item, index) => item?._id ?? `spacer-${index}`}
         style={styles.list}
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => {
-          const factionColor = getFactionColor(item.faction);
-
-          return (
-            <View
-              style={[
-                styles.cardWrapper,
-                numColumns > 1 && styles.cardWrapperWide,
-              ]}>
-              <View style={[styles.card, { borderLeftColor: factionColor }]}>
-                <Pressable
-                  onPress={() =>
-                    navigation.navigate("UnitDetails", {
-                      id: item._id,
-                      name: item.name,
-                      faction: item.faction,
-                      role: item.role,
-                      points: item.points,
-                      keywords: item.keywords ?? [],
-                      storeUrl: item.storeUrl,
-                    })
-                  }
-                  style={({ pressed }) => [
-                    styles.cardInfo,
-                    pressed && styles.cardPressed,
-                  ]}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  {!faction && <Text style={styles.meta}>{item.faction}</Text>}
-                  <Text style={styles.meta}>{item.role}</Text>
-                  <Text style={[styles.points, { color: factionColor }]}>
-                    {item.points} pts
-                  </Text>
-                </Pressable>
-
-                <View style={styles.buttonRow}>
-                  <Pressable
-                    style={[styles.actionButton, { borderColor: factionColor }]}
-                    onPress={() =>
-                      addUnit({
-                        id: item._id,
-                        name: item.name,
-                        faction: item.faction,
-                        role: item.role,
-                        points: Number(item.points),
-                      })
-                    }>
-                    <Text
-                      style={[
-                        styles.actionButtonText,
-                        { color: factionColor },
-                      ]}>
-                      Add to Army
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[styles.actionButton, styles.removeButton]}
-                    onPress={() => removeUnit(item._id)}>
-                    <Text
-                      style={[
-                        styles.actionButtonText,
-                        styles.removeButtonText,
-                      ]}>
-                      Remove
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          );
-        }}
+        renderItem={({ item }) => (
+          <View style={styles.cell}>
+            {item && (
+              <UnitCard
+                unit={item}
+                showFaction={!faction}
+                inArmy={armyUnits.filter((unit) => unit.id === item._id).length}
+                onOpen={() =>
+                  navigation.navigate("UnitDetails", {
+                    id: item._id,
+                    name: item.name,
+                    faction: item.faction,
+                    role: item.role,
+                    points: item.points,
+                    keywords: item.keywords ?? [],
+                    storeUrl: item.storeUrl,
+                  })
+                }
+                onAdd={() =>
+                  addUnit({
+                    id: item._id,
+                    name: item.name,
+                    faction: item.faction,
+                    role: item.role,
+                    points: Number(item.points),
+                  })
+                }
+                onRemove={() => removeUnit(item._id)}
+              />
+            )}
+          </View>
+        )}
       />
     </View>
   );
@@ -248,53 +230,53 @@ export default function UnitsScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f1012",
   },
   header: {
-    gap: 12,
-    marginBottom: 16,
+    gap: 14,
+    marginBottom: 18,
   },
-  titleRow: {
+  hero: {
+    padding: 20,
+    gap: 16,
+    alignItems: "flex-start",
+  },
+  heroBody: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 18,
+    alignSelf: "stretch",
   },
-  titleBlock: {
+  heroText: {
     flex: 1,
   },
-  titleLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
   title: {
-    fontSize: 28,
-    color: GOLD,
-    fontWeight: "800",
-    letterSpacing: 1,
-    flexShrink: 1,
+    fontFamily: HEADING_FONT,
+    fontSize: 32,
+    lineHeight: 40,
   },
   subtitle: {
-    color: "#9e9788",
-    fontSize: 14,
+    color: COLORS.muted,
+    fontSize: 15,
     marginTop: 4,
+  },
+  heroStats: {
+    color: COLORS.faint,
+    fontSize: 13,
+    marginTop: 8,
+    letterSpacing: 0.5,
   },
   filters: {
     width: "100%",
     gap: 10,
   },
-  resultCount: {
-    color: "#6f6a60",
-    fontSize: 12,
-  },
   search: {
-    backgroundColor: "#1a1b1f",
+    backgroundColor: "rgba(23,24,28,0.85)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: COLORS.border,
     borderRadius: 10,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    color: "#f3f0e8",
+    paddingVertical: 11,
+    color: COLORS.text,
     fontSize: 15,
   },
   chipRow: {
@@ -304,26 +286,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   clearFilters: {
-    color: "#d4af37",
     fontWeight: "700",
     fontSize: 13,
     marginLeft: 4,
   },
+  resultCount: {
+    color: "#6f6a60",
+    fontSize: 12,
+  },
   emptyText: {
-    color: "#9e9788",
+    color: COLORS.faint,
     textAlign: "center",
     marginTop: 32,
     fontSize: 15,
-  },
-  builderButton: {
-    backgroundColor: "#d4af37",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  builderButtonText: {
-    color: "#000",
-    fontWeight: "700",
   },
   // The list spans the full width so it scrolls wherever the pointer is;
   // only its content is limited in width and centred.
@@ -335,90 +310,25 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
     paddingBottom: 30,
   },
   row: {
-    justifyContent: "space-between",
+    gap: GAP,
   },
-  cardWrapper: {
-    marginBottom: 16,
-  },
-  cardWrapperWide: {
+  cell: {
     flex: 1,
-    maxWidth: CARD_MAX_WIDTH,
-  },
-  card: {
-    minHeight: 210,
-    borderRadius: 16,
-    paddingVertical: 20,
-    paddingHorizontal: 18,
-    justifyContent: "space-between",
-    backgroundColor: "#1a1b1f",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-    borderLeftWidth: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  cardInfo: {
-    alignItems: "center",
-  },
-  cardPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.97 }],
-  },
-  name: {
-    color: "#f3f0e8",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  meta: {
-    color: "#c1bbaf",
-    fontSize: 14,
-    textAlign: "center",
-    marginBottom: 2,
-  },
-  points: {
-    marginTop: 8,
-    fontSize: 18,
-    fontWeight: "800",
-  },
-  buttonRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 10,
-    marginTop: 16,
-  },
-  actionButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    minWidth: 110,
-    alignItems: "center",
-  },
-  actionButtonText: {
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  removeButton: {
-    borderColor: "#7d8794",
-    backgroundColor: "#252931",
-  },
-  removeButtonText: {
-    color: "#d7dde5",
+    marginBottom: GAP,
   },
   center: {
     flex: 1,
-    backgroundColor: "#0f1012",
     justifyContent: "center",
     alignItems: "center",
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 15,
   },
   errorText: {
     color: "#e6e6e6",
@@ -427,9 +337,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 24,
   },
-  loadingText: {
-    marginTop: 12,
-    color: "#d4af37",
-    fontSize: 15,
+  retryButton: {
+    backgroundColor: GOLD,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: "#000",
+    fontWeight: "700",
   },
 });

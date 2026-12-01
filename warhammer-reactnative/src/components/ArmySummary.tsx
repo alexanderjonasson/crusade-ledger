@@ -1,70 +1,78 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import TintedCard from "./TintedCard";
 import { useArmy } from "../context/ArmyContext";
 import { isOverLimit } from "../logic/army";
 import { GOLD } from "../theme/factions";
+import { COLORS } from "../theme/colors";
 
-// The "current army" bar shown at the top of the browsing screens
+// The "current army" bar shown at the top of the units screen
 export default function ArmySummary({ onOpenArmy }: { onOpenArmy: () => void }) {
   const { armyUnits, totalPoints, pointLimit } = useArmy();
   const overLimit = isOverLimit(totalPoints, pointLimit);
 
   return (
-    <View style={styles.summary}>
-      <View>
-        <Text style={styles.label}>Current Army And Points</Text>
-        <Text style={styles.value}>
-          {armyUnits.length} Units •{" "}
-          <Text style={overLimit && styles.overLimit}>
-            {totalPoints}
-            {pointLimit !== null && ` / ${pointLimit}`} pts
+    <TintedCard color={GOLD} strength={0.1} style={styles.summary}>
+      <View style={styles.left}>
+        <MaterialCommunityIcons name="sword" size={22} color={GOLD} />
+        <View>
+          <Text style={styles.label}>Current Army And Points</Text>
+          <Text style={styles.value}>
+            {armyUnits.length} Units •{" "}
+            <Text style={overLimit && styles.overLimit}>
+              {totalPoints}
+              {pointLimit !== null && ` / ${pointLimit}`} pts
+            </Text>
           </Text>
-        </Text>
+        </View>
       </View>
 
-      <Pressable style={styles.button} onPress={onOpenArmy}>
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+        onPress={onOpenArmy}>
         <Text style={styles.buttonText}>Go to Army Builder</Text>
       </Pressable>
-    </View>
+    </TintedCard>
   );
 }
 
 const styles = StyleSheet.create({
   summary: {
     width: "100%",
-    backgroundColor: "#1a1b1f",
-    borderRadius: 14,
     padding: 16,
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-    borderLeftWidth: 4,
-    borderLeftColor: GOLD,
+  },
+  left: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   label: {
-    color: "#888",
+    color: COLORS.faint,
     fontSize: 12,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   value: {
-    color: "#fff",
+    color: COLORS.text,
     fontSize: 16,
     fontWeight: "700",
   },
   overLimit: {
-    color: "#ff5c5c",
+    color: COLORS.danger,
   },
   button: {
     backgroundColor: GOLD,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 8,
   },
   buttonText: {
-    color: "#000",
-    fontWeight: "700",
+    color: "#0f1012",
+    fontWeight: "800",
   },
 });

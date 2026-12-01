@@ -13,6 +13,7 @@ import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import FactionCard from "../components/FactionCard";
+import ScreenBackground from "../components/ScreenBackground";
 import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
 import { GOLD, groupByAllegiance } from "../theme/factions";
@@ -23,7 +24,7 @@ import type { Faction, RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Factions">;
 
-const CONTENT_MAX_WIDTH = 1120;
+const CONTENT_MAX_WIDTH = 1240;
 const PADDING = 20;
 const GAP = 16;
 const REPO_URL = "https://github.com/alexanderjonasson/warhammer-army-builder";
@@ -90,116 +91,121 @@ export default function FactionsScreen({ navigation }: Props) {
   ];
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
-      showsVerticalScrollIndicator={false}>
-      {/* Hero */}
-      <View style={styles.hero}>
-        <LinearGradient
-          colors={["rgba(212,175,55,0.16)", "rgba(212,175,55,0.02)", "rgba(15,16,18,0)"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <MaterialCommunityIcons
-          name="sword-cross"
-          size={isWide ? 260 : 180}
-          color="rgba(212,175,55,0.06)"
-          style={styles.watermark}
-        />
+    <View style={styles.container}>
+      <ScreenBackground />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
+        showsVerticalScrollIndicator={false}>
+        {/* Hero */}
+        <View style={styles.hero}>
+          <LinearGradient
+            colors={["rgba(212,175,55,0.16)", "rgba(212,175,55,0.02)", "rgba(15,16,18,0)"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <MaterialCommunityIcons
+            name="sword-cross"
+            size={isWide ? 260 : 180}
+            color="rgba(212,175,55,0.06)"
+            style={styles.watermark}
+          />
 
-        <Text style={styles.overline}>WARHAMMER 40,000</Text>
-        <Text style={[styles.title, !isWide && styles.titleNarrow]}>Army Builder</Text>
-        <Text style={styles.lead}>
-          Browse every faction, inspect their units and build an army that fits your
-          game&apos;s points limit.
-        </Text>
+          <Text style={styles.overline}>WARHAMMER 40,000</Text>
+          <Text style={[styles.title, !isWide && styles.titleNarrow]}>Army Builder</Text>
+          <Text style={styles.lead}>
+            Browse every faction, inspect their units and build an army that fits your
+            game&apos;s points limit.
+          </Text>
 
-        <View style={styles.stats}>
-          {stats.map((stat) => (
-            <View key={stat.label} style={styles.stat}>
-              <Text style={styles.statValue}>{stat.value}</Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={[styles.actions, !isWide && styles.actionsNarrow]}>
-          <Pressable
-            style={({ pressed }) => [styles.primaryButton, styles.actionButton, pressed && styles.pressed]}
-            onPress={() => navigation.navigate("Units", {})}
-            accessibilityRole="button">
-            <MaterialCommunityIcons name="magnify" size={20} color="#0f1012" />
-            <Text style={styles.primaryButtonText}>Search all {totalUnits} units</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
-            onPress={() => navigation.navigate("Army")}
-            accessibilityRole="button">
-            <MaterialCommunityIcons name="sword" size={18} color={GOLD} />
-            <Text style={styles.secondaryButtonText}>
-              {armyUnits.length > 0
-                ? `Your army · ${armyUnits.length} units · ${totalPoints}${
-                    pointLimit !== null ? ` / ${pointLimit}` : ""
-                  } pts`
-                : "Open the army builder"}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Factions grouped by allegiance */}
-      {sections.map(({ allegiance, factions: members }) => (
-        <View key={allegiance.name} style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <MaterialCommunityIcons name={allegiance.icon} size={22} color={GOLD} />
-            <Text style={styles.sectionTitle}>{allegiance.name}</Text>
-            <View style={styles.sectionLine} />
-            <Text style={styles.sectionCount}>{members.length} factions</Text>
-          </View>
-          <Text style={styles.sectionDescription}>{allegiance.description}</Text>
-
-          <View style={styles.grid}>
-            {members.map((faction) => (
-              <FactionCard
-                key={faction.name}
-                name={faction.name}
-                unitCount={faction.unitCount}
-                width={cardWidth}
-                onPress={() => navigation.navigate("Units", { faction: faction.name })}
-              />
+          <View style={styles.stats}>
+            {stats.map((stat) => (
+              <View key={stat.label} style={styles.stat}>
+                <Text style={styles.statValue}>{stat.value}</Text>
+                <Text style={styles.statLabel}>{stat.label}</Text>
+              </View>
             ))}
           </View>
-        </View>
-      ))}
 
-      {/* Footer */}
-      <View style={styles.footer}>
-        <Text style={styles.footerStack}>
-          React Native · Expo · TypeScript · Express · MongoDB
-        </Text>
-        <Pressable
-          style={styles.footerLink}
-          onPress={() => Linking.openURL(REPO_URL)}
-          accessibilityRole="link">
-          <MaterialCommunityIcons name="github" size={18} color={GOLD} />
-          <Text style={styles.footerLinkText}>View the source on GitHub</Text>
-        </Pressable>
-        <Text style={styles.disclaimer}>
-          Fan project made for learning. Not affiliated with Games Workshop. Points are
-          approximate.
-        </Text>
-      </View>
-    </ScrollView>
+          <View style={[styles.actions, !isWide && styles.actionsNarrow]}>
+            <Pressable
+              style={({ pressed }) => [styles.primaryButton, styles.actionButton, pressed && styles.pressed]}
+              onPress={() => navigation.navigate("Units", {})}
+              accessibilityRole="button">
+              <MaterialCommunityIcons name="magnify" size={20} color="#0f1012" />
+              <Text style={styles.primaryButtonText}>Search all {totalUnits} units</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
+              onPress={() => navigation.navigate("Army")}
+              accessibilityRole="button">
+              <MaterialCommunityIcons name="sword" size={18} color={GOLD} />
+              <Text style={styles.secondaryButtonText}>
+                {armyUnits.length > 0
+                  ? `Your army · ${armyUnits.length} units · ${totalPoints}${
+                      pointLimit !== null ? ` / ${pointLimit}` : ""
+                    } pts`
+                  : "Open the army builder"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Factions grouped by allegiance */}
+        {sections.map(({ allegiance, factions: members }) => (
+          <View key={allegiance.name} style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <MaterialCommunityIcons name={allegiance.icon} size={22} color={GOLD} />
+              <Text style={styles.sectionTitle}>{allegiance.name}</Text>
+              <View style={styles.sectionLine} />
+              <Text style={styles.sectionCount}>{members.length} factions</Text>
+            </View>
+            <Text style={styles.sectionDescription}>{allegiance.description}</Text>
+
+            <View style={styles.grid}>
+              {members.map((faction) => (
+                <FactionCard
+                  key={faction.name}
+                  name={faction.name}
+                  unitCount={faction.unitCount}
+                  width={cardWidth}
+                  onPress={() => navigation.navigate("Units", { faction: faction.name })}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text style={styles.footerStack}>
+            React Native · Expo · TypeScript · Express · MongoDB
+          </Text>
+          <Pressable
+            style={styles.footerLink}
+            onPress={() => Linking.openURL(REPO_URL)}
+            accessibilityRole="link">
+            <MaterialCommunityIcons name="github" size={18} color={GOLD} />
+            <Text style={styles.footerLinkText}>View the source on GitHub</Text>
+          </Pressable>
+          <Text style={styles.disclaimer}>
+            Fan project made for learning. Not affiliated with Games Workshop. Points are
+            approximate.
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f1012",
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
     width: "100%",
@@ -216,7 +222,7 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     overflow: "hidden",
     marginBottom: 36,
-    backgroundColor: "#131316",
+    backgroundColor: "rgba(19,19,22,0.7)",
   },
   watermark: {
     position: "absolute",
