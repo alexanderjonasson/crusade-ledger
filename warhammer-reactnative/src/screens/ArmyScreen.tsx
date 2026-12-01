@@ -2,34 +2,34 @@ import React from "react";
 import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
 import { useArmy } from "../context/ArmyContext";
 import BackButton from "../components/BackButton";
-import { getFactionColor } from "../theme/factions";
+import Chip from "../components/Chip";
+import { GOLD, getFactionColor } from "../theme/factions";
+import { POINT_LIMITS, groupArmyUnits, isOverLimit } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { ArmyUnit, RootStackParamList } from "../types";
+import type { RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Army">;
-
-type GroupedUnit = ArmyUnit & { count: number };
 
 const CARD_MAX_WIDTH = 520;
 const GRID_GAP = 16;
 const CONTENT_MAX_WIDTH = CARD_MAX_WIDTH * 2 + GRID_GAP;
+const DANGER = "#ff5c5c";
 
 export default function ArmyScreen({ navigation }: Props) {
-  const { armyUnits, removeUnit, totalPoints } = useArmy();
+  const {
+    armyUnits,
+    addUnit,
+    removeUnit,
+    clearArmy,
+    totalPoints,
+    pointLimit,
+    setPointLimit,
+  } = useArmy();
 
-  const groupedUnits = Object.values(
-    armyUnits.reduce((acc, unit) => {
-      if (!acc[unit.id]) {
-        acc[unit.id] = {
-          ...unit,
-          count: 1,
-        };
-      } else {
-        acc[unit.id].count += 1;
-      }
-      return acc;
-    }, {} as Record<string, GroupedUnit>),
-  );
+  const groupedUnits = groupArmyUnits(armyUnits);
+  const overLimit = isOverLimit(totalPoints, pointLimit);
+  const progress =
+    pointLimit === null ? 0 : Math.min(totalPoints / pointLimit, 1);
 
   return (
     <View style={styles.container}>
@@ -43,9 +43,54 @@ export default function ArmyScreen({ navigation }: Props) {
           <View style={styles.summary}>
             <Text style={styles.summaryLabel}>ARMY SUMMARY</Text>
             <Text style={styles.summaryValue}>
-              {armyUnits.length} Units • {totalPoints} pts
+              {armyUnits.length} Units •{" "}
+              <Text style={overLimit && { color: DANGER }}>
+                {totalPoints}
+                {pointLimit !== null && ` / ${pointLimit}`} pts
+              </Text>
             </Text>
+
+            {pointLimit !== null && (
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${progress * 100}%`,
+                      backgroundColor: overLimit ? DANGER : GOLD,
+                    },
+                  ]}
+                />
+              </View>
+            )}
+            {overLimit && pointLimit !== null && (
+              <Text style={styles.warning} accessibilityRole="alert">
+                {totalPoints - pointLimit} pts over the {pointLimit} pt limit
+              </Text>
+            )}
           </View>
+        </View>
+
+        <View style={styles.limitRow}>
+          <Text style={styles.limitLabel}>Game size</Text>
+          <Chip
+            label="No limit"
+            selected={pointLimit === null}
+            onPress={() => setPointLimit(null)}
+          />
+          {POINT_LIMITS.map((limit) => (
+            <Chip
+              key={limit}
+              label={`${limit} pts`}
+              selected={pointLimit === limit}
+              onPress={() => setPointLimit(limit)}
+            />
+          ))}
+          {armyUnits.length > 0 && (
+            <Pressable onPress={clearArmy} style={styles.clearButton}>
+              <Text style={styles.clearText}>Clear army</Text>
+            </Pressable>
+          )}
         </View>
       </View>
 
@@ -80,6 +125,23 @@ export default function ArmyScreen({ navigation }: Props) {
                   </View>
 
                   <View style={styles.buttonColumn}>
+                    <Pressable
+                      style={[
+                        styles.actionButton,
+                        { borderColor: factionColor },
+                      ]}
+                      onPress={() => {
+                        const { count: _count, ...unit } = item;
+                        addUnit(unit);
+                      }}>
+                      <Text
+                        style={[
+                          styles.actionButtonText,
+                          { color: factionColor },
+                        ]}>
+                        Add 1
+                      </Text>
+                    </Pressable>
                     <Pressable
                       style={[
                         styles.actionButton,
@@ -156,6 +218,51 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
   },
+  progressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#2a2d31",
+    marginTop: 10,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
+  warning: {
+    color: DANGER,
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: 8,
+  },
+  limitRow: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+  },
+  limitLabel: {
+    color: "#9aa0a6",
+    fontSize: 12,
+    textTransform: "uppercase",
+    marginRight: 4,
+  },
+  clearButton: {
+    marginLeft: "auto",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,92,92,0.5)",
+  },
+  clearText: {
+    color: DANGER,
+    fontWeight: "700",
+    fontSize: 13,
+  },
   listContent: {
     paddingBottom: 24,
   },
@@ -197,6 +304,7 @@ const styles = StyleSheet.create({
   },
   buttonColumn: {
     marginLeft: 16,
+    gap: 8,
   },
   actionButton: {
     paddingVertical: 10,
