@@ -1,11 +1,10 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, Image, Pressable, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import { useArmy } from "../context/ArmyContext";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { getFactionInfo } from "../theme/factions";
-import { getUnitImage } from "../images";
 import { getStoreUrl } from "../store";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
@@ -13,11 +12,9 @@ import type { RootStackParamList } from "../types";
 type Props = NativeStackScreenProps<RootStackParamList, "UnitDetails">;
 
 export default function UnitDetailsScreen({ route, navigation }: Props) {
-  const { id, name, faction, role, points, keywords, image: imageKey, storeUrl } =
-    route.params;
+  const { id, name, faction, role, points, keywords, storeUrl } = route.params;
   const { armyUnits, addUnit } = useArmy();
 
-  const image = getUnitImage(imageKey);
   const factionInfo = getFactionInfo(faction);
   const theme = { primary: factionInfo.color };
   const inArmy = armyUnits.filter((unit) => unit.id === id).length;
@@ -29,14 +26,9 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
 
         <View style={styles.card}>
           <View style={styles.imageArea}>
-            {image ? (
-              <Image source={image} style={styles.image} />
-            ) : (
-              // Units without a picture show their faction's icon instead
-              <View style={[styles.placeholder, { borderColor: theme.primary }]}>
-                <MaterialCommunityIcons name={factionInfo.icon} size={72} color={theme.primary} />
-              </View>
-            )}
+            <View style={[styles.factionEmblem, { borderColor: theme.primary }]}>
+              <MaterialCommunityIcons name={factionInfo.icon} size={72} color={theme.primary} />
+            </View>
           </View>
 
           <View style={styles.info}>
@@ -134,12 +126,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
-  image: {
-    width: 220,
-    height: 220,
-    resizeMode: "contain",
-    backgroundColor: "transparent",
-  },
   info: {
     padding: 20,
   },
@@ -179,7 +165,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
   },
-  placeholder: {
+  factionEmblem: {
     width: 160,
     height: 160,
     borderRadius: 80,

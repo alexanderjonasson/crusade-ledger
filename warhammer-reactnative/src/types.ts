@@ -6,8 +6,6 @@ export interface Unit {
   role: string;
   points: number;
   keywords: string[];
-  // Key of a bundled image (see src/images.ts), if the unit has one
-  image?: string;
   // Direct link to the unit in the Warhammer store, if the data has one
   storeUrl?: string;
 }
@@ -39,7 +37,6 @@ export type RootStackParamList = {
     role: string;
     points: number;
     keywords: string[];
-    image?: string;
     storeUrl?: string;
   };
   Army: undefined;
