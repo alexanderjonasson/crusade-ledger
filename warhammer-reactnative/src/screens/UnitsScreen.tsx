@@ -189,6 +189,7 @@ export default function UnitsScreen({ navigation, route }: Props) {
                       points: item.points,
                       keywords: item.keywords ?? [],
                       image: item.image,
+                      storeUrl: item.storeUrl,
                     })
                   }
                   style={({ pressed }) => [

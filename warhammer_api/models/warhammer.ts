@@ -19,6 +19,9 @@ export interface Unit {
   keywords: string[];
   // Key of a bundled image in the app, if the unit has one
   image?: string;
+  // Direct link to the unit's page in the Warhammer store. When it is
+  // missing the app links to a store search for the unit's name instead.
+  storeUrl?: string;
 }
 
 const unitSchema = new mongoose.Schema<Unit>(
@@ -29,6 +32,7 @@ const unitSchema = new mongoose.Schema<Unit>(
     points: { type: Number, required: true, min: 0 },
     keywords: [{ type: String }],
     image: { type: String },
+    storeUrl: { type: String },
   },
   { versionKey: false },
 );
