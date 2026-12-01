@@ -46,6 +46,17 @@ describe("loadUnits", () => {
     expect(() => loadUnits(file)).toThrow(/unknown role "Sidekick"[\s\S]*points must be[\s\S]*duplicate unit "Orks\/Boyz"/);
   });
 
+  it("accepts a store link to the official store and rejects any other site", () => {
+    const ok = { ...valid, storeUrl: "https://www.warhammer.com/en-GB/shop/boyz" };
+    expect(loadUnits(writeTemp([ok]))).toEqual([ok]);
+
+    for (const storeUrl of ["http://www.warhammer.com/x", "https://evil.example.com/x", "not a url"]) {
+      expect(() => loadUnits(writeTemp([{ ...valid, storeUrl }])), storeUrl).toThrow(
+        "storeUrl must be an https link to www.warhammer.com",
+      );
+    }
+  });
+
   it("rejects a file that is not a list", () => {
     expect(() => loadUnits(writeTemp({ units: [] }))).toThrow("must contain an array");
   });

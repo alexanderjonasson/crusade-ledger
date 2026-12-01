@@ -21,10 +21,11 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ## Features
 
-- Start screen with all 12 factions, each with its own icon, colour, description and unit count
-- Around 100 units, browsable per faction or all together
+- Start screen with 19 factions, each with its own icon, colour, description and unit count
+- Over 150 units, browsable per faction or all together
 - Search by name, faction, role or keyword, and filter with faction and role chips
 - Unit detail screen with image (or the faction's icon), faction, role, points cost and keywords
+- Every unit links to the official Warhammer store, to its own product page or to a store search for its name, so users can see the real models and prices
 - Army builder: add or remove units and see the total points update live
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
 - The army and game size are saved on the device and restored on the next visit
@@ -76,7 +77,9 @@ npm run seed            # add new units and update changed ones
 npm run seed -- --prune # also remove units that are no longer in the file
 ```
 
-The seed script validates the whole file first (known roles, whole-number points, no duplicates) and only then writes to the database. Units are matched on faction + name, so it is safe to run as often as you like. The same validation runs in the test suite, so CI fails if the file contains a broken unit.
+A unit can have an optional `storeUrl` with a direct link to its product page; without one the app links to a store search for the unit's name.
+
+The seed script validates the whole file first (known roles, whole-number points, no duplicates, store links only to www.warhammer.com) and only then writes to the database. Units are matched on faction + name, so it is safe to run as often as you like. The same validation runs in the test suite, so CI fails if the file contains a broken unit.
 
 Points values are approximate and for demonstration only; they are not official and may not match the current rules.
 

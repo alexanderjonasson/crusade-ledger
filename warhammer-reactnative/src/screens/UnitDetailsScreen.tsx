@@ -1,18 +1,20 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, Image, Pressable } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Image, Pressable, Linking } from "react-native";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import { useArmy } from "../context/ArmyContext";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { getFactionInfo } from "../theme/factions";
 import { getUnitImage } from "../images";
+import { getStoreUrl } from "../store";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "UnitDetails">;
 
 export default function UnitDetailsScreen({ route, navigation }: Props) {
-  const { id, name, faction, role, points, keywords, image: imageKey } = route.params;
+  const { id, name, faction, role, points, keywords, image: imageKey, storeUrl } =
+    route.params;
   const { armyUnits, addUnit } = useArmy();
 
   const image = getUnitImage(imageKey);
@@ -64,6 +66,20 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
                 </View>
               </>
             )}
+
+            <View style={styles.divider} />
+            <Pressable
+              style={({ pressed }) => [styles.storeLink, pressed && { opacity: 0.7 }]}
+              onPress={() => Linking.openURL(getStoreUrl({ name, storeUrl }))}
+              accessibilityRole="link"
+              accessibilityHint="Opens the Warhammer store in your browser">
+              <MaterialCommunityIcons name="storefront-outline" size={20} color={theme.primary} />
+              <Text style={[styles.storeText, { color: theme.primary }]}>
+                {storeUrl ? "View in Warhammer Store" : "Find in Warhammer Store"}
+              </Text>
+              <MaterialCommunityIcons name="open-in-new" size={16} color="#9aa0a6" />
+            </Pressable>
+            <Text style={styles.storeHint}>Pictures, prices and the full kit on the official store</Text>
           </View>
         </View>
 
@@ -147,6 +163,21 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#3a3d42",
     marginVertical: 14,
+  },
+  storeLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 4,
+  },
+  storeText: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  storeHint: {
+    color: "#9aa0a6",
+    fontSize: 12,
+    marginTop: 4,
   },
   placeholder: {
     width: 160,

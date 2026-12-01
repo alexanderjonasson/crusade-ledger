@@ -69,13 +69,18 @@ export default function FactionsScreen({ navigation }: Props) {
 
   const totalUnits = factions.reduce((sum, faction) => sum + faction.unitCount, 0);
 
+  // Fill the last row with invisible spacers so a lone card keeps the same
+  // width as the others instead of stretching across the whole row.
+  const spacerCount = (numColumns - (factions.length % numColumns)) % numColumns;
+  const gridItems: (Faction | null)[] = [...factions, ...Array(spacerCount).fill(null)];
+
   return (
     <View style={styles.container}>
       <FlatList
-        data={factions}
+        data={gridItems}
         key={numColumns}
         numColumns={numColumns}
-        keyExtractor={(item) => item.name}
+        keyExtractor={(item, index) => item?.name ?? `spacer-${index}`}
         style={styles.list}
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
@@ -99,6 +104,7 @@ export default function FactionsScreen({ navigation }: Props) {
           </View>
         }
         renderItem={({ item }) => {
+          if (!item) return <View style={styles.cardWide} />;
           const info = getFactionInfo(item.name);
           return (
             <Pressable

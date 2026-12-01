@@ -4,6 +4,18 @@ import { ROLES, type Unit } from "../models/warhammer";
 
 export const UNITS_FILE = path.join(__dirname, "units.json");
 
+// Store links may only point at the official store, so the data file can
+// never send users to some other site.
+function isStoreUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "www.warhammer.com";
+  } catch {
+    return false;
+  }
+}
+
 // Reads data/units.json and checks every entry, so a typo in the data file
 // is caught before anything is written to the database.
 export function loadUnits(file = UNITS_FILE): Unit[] {
@@ -24,6 +36,9 @@ export function loadUnits(file = UNITS_FILE): Unit[] {
       errors.push(`${where}: points must be a whole number of 0 or more`);
     if (!Array.isArray(unit.keywords) || unit.keywords.some((k) => typeof k !== "string"))
       errors.push(`${where}: keywords must be a list of strings`);
+
+    if (unit.storeUrl !== undefined && !isStoreUrl(unit.storeUrl))
+      errors.push(`${where}: storeUrl must be an https link to www.warhammer.com`);
 
     const key = `${unit.faction}/${unit.name}`;
     if (seen.has(key)) errors.push(`${where}: duplicate unit "${key}"`);

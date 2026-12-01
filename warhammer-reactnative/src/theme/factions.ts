@@ -74,6 +74,41 @@ const FACTIONS: Record<string, FactionInfo> = {
     icon: "fire",
     tagline: "Battle sisters whose faith burns as hot as their flamers.",
   },
+  Drukhari: {
+    color: "#e879f9",
+    icon: "knife",
+    tagline: "Cruel raiders who strike from the shadows on blade-fast skiffs.",
+  },
+  "Genestealer Cults": {
+    color: "#fde047",
+    icon: "eye",
+    tagline: "Hidden hybrid uprisings that rise from within a world.",
+  },
+  "Grey Knights": {
+    color: "#cbd5e1",
+    icon: "sword",
+    tagline: "Psychic daemon hunters in silver armour.",
+  },
+  "Adeptus Mechanicus": {
+    color: "#c2410c",
+    icon: "cog",
+    tagline: "Tech-priests and cyborg soldiers who worship the machine.",
+  },
+  "Chaos Daemons": {
+    color: "#be123c",
+    icon: "emoticon-devil",
+    tagline: "Creatures of the warp given form by the Dark Gods.",
+  },
+  "Thousand Sons": {
+    color: "#6366f1",
+    icon: "pyramid",
+    tagline: "Sorcerer-led legion of dust-filled armour and arcane fire.",
+  },
+  "World Eaters": {
+    color: "#b91c1c",
+    icon: "axe-battle",
+    tagline: "Frenzied berserkers who live only for the slaughter.",
+  },
 };
 
 const DEFAULT_INFO: FactionInfo = {
