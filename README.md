@@ -21,9 +21,10 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ## Features
 
-- Lists units from the API, with a colour theme for each faction
+- Start screen with all 12 factions, each with its own icon, colour, description and unit count
+- Around 100 units, browsable per faction or all together
 - Search by name, faction, role or keyword, and filter with faction and role chips
-- Unit detail screen with image, faction, role, points cost and keywords
+- Unit detail screen with image (or the faction's icon), faction, role, points cost and keywords
 - Army builder: add or remove units and see the total points update live
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
 - The army and game size are saved on the device and restored on the next visit
@@ -35,15 +36,19 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ```
 warhammer-reactnative/   Expo app
-  src/screens/           Home, UnitDetails and Army screens
+  src/screens/           Factions, Units, UnitDetails and Army screens
   src/context/           ArmyContext: global army state (React Context)
   src/logic/             Pure army logic: points, grouping, limits, filtering
   src/storage.ts         Saves and restores the army with AsyncStorage
   src/components/        Shared UI components
-  src/theme/             Faction colours
-  src/types.ts           Shared types: Unit, ArmyUnit and the screen params
+  src/theme/             Faction colours, icons and descriptions
+  src/images.ts          Bundled unit images, looked up by the unit's image key
+  src/types.ts           Shared types: Unit, Faction, ArmyUnit and the screen params
   src/config.ts          API URL configuration
 warhammer_api/           Express API
+  data/units.json        All unit data (the source of truth for the database)
+  data/loadUnits.ts      Reads and validates units.json
+  scripts/seed.ts        Uploads units.json to MongoDB
   models/                Mongoose schema and Unit type
   api/index.ts           Vercel serverless entry point
   app.ts                 Express app and routes
@@ -53,10 +58,27 @@ warhammer_api/           Express API
 
 ## API
 
-| Method | Route        | Description                                  |
-| ------ | ------------ | -------------------------------------------- |
-| GET    | `/`          | Health check                                 |
-| GET    | `/api/units` | All units, sorted by faction and then name   |
+| Method | Route                     | Description                                          |
+| ------ | ------------------------- | ---------------------------------------------------- |
+| GET    | `/`                       | Health check                                         |
+| GET    | `/api/factions`           | Every faction with its number of units               |
+| GET    | `/api/units`              | All units, sorted by faction and then name           |
+| GET    | `/api/units?faction=Orks` | Only one faction's units                             |
+| GET    | `/api/units/:id`          | One unit (`400` for an invalid id, `404` if missing) |
+
+## Unit data
+
+All units live in [`warhammer_api/data/units.json`](warhammer_api/data/units.json). To add or change units, edit that file and run:
+
+```bash
+cd warhammer_api
+npm run seed            # add new units and update changed ones
+npm run seed -- --prune # also remove units that are no longer in the file
+```
+
+The seed script validates the whole file first (known roles, whole-number points, no duplicates) and only then writes to the database. Units are matched on faction + name, so it is safe to run as often as you like. The same validation runs in the test suite, so CI fails if the file contains a broken unit.
+
+Points values are approximate and for demonstration only; they are not official and may not match the current rules.
 
 ## Getting started
 
@@ -93,8 +115,8 @@ cd warhammer-reactnative && npm test   # Jest + React Native Testing Library
 cd warhammer_api && npm test           # Vitest + Supertest
 ```
 
-- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the home screen rendered against a mocked API: listing, filtering, searching, adding units and the error/retry state.
-- **API:** the routes via HTTP requests, including CORS headers and that database errors return a 500 without leaking details.
+- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions and units screens rendered against a mocked API: navigation, per-faction loading, filtering, searching, adding units and the error/retry states.
+- **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file.
 
 GitHub Actions runs the type check and the tests for both projects on every push and pull request ([workflow](.github/workflows/ci.yml)).
 

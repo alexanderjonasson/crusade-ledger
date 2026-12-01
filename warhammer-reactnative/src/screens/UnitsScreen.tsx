@@ -10,32 +10,31 @@ import {
   useWindowDimensions,
 } from "react-native";
 import axios from "axios";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
-import { GOLD, getFactionColor } from "../theme/factions";
+import { GOLD, getFactionColor, getFactionInfo } from "../theme/factions";
+import ArmySummary from "../components/ArmySummary";
+import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
-import {
-  EMPTY_FILTER,
-  filterUnits,
-  isOverLimit,
-  uniqueValues,
-  type UnitFilter,
-} from "../logic/army";
+import { EMPTY_FILTER, filterUnits, uniqueValues, type UnitFilter } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList, Unit } from "../types";
 
-type Props = NativeStackScreenProps<RootStackParamList, "Home">;
+type Props = NativeStackScreenProps<RootStackParamList, "Units">;
 
 const CARD_MAX_WIDTH = 520;
 const GRID_GAP = 16;
 const CONTENT_MAX_WIDTH = CARD_MAX_WIDTH * 2 + GRID_GAP;
 
-export default function HomeScreen({ navigation }: Props) {
+// Lists one faction's units, or every unit when no faction is given
+export default function UnitsScreen({ navigation, route }: Props) {
+  const faction = route.params?.faction;
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<UnitFilter>(EMPTY_FILTER);
-  const { armyUnits, addUnit, removeUnit, totalPoints, pointLimit } = useArmy();
+  const { addUnit, removeUnit } = useArmy();
   const { width } = useWindowDimensions();
   const numColumns = width > 900 ? 2 : 1;
 
@@ -44,7 +43,6 @@ export default function HomeScreen({ navigation }: Props) {
   const visibleUnits = useMemo(() => filterUnits(units, filter), [units, filter]);
   const isFiltered =
     filter.query !== "" || filter.faction !== null || filter.role !== null;
-  const overLimit = isOverLimit(totalPoints, pointLimit);
 
   // Tapping the selected chip again clears that filter
   const toggle = (field: "faction" | "role", value: string) =>
@@ -54,11 +52,14 @@ export default function HomeScreen({ navigation }: Props) {
     setLoading(true);
     setError(null);
     axios
-      .get<Unit[]>(`${API_URL}/api/units`, { timeout: 60000 })
+      .get<Unit[]>(`${API_URL}/api/units`, {
+        params: faction ? { faction } : undefined,
+        timeout: 60000,
+      })
       .then((res) => setUnits(res.data))
       .catch(() => setError("Could not load units. Is the API running?"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [faction]);
 
   useEffect(() => {
     loadUnits();
@@ -84,73 +85,79 @@ export default function HomeScreen({ navigation }: Props) {
     );
   }
 
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Warhammer 40K Units</Text>
-      <Text style={styles.subtitle}>Browse and inspect units</Text>
+  const info = faction ? getFactionInfo(faction) : null;
 
-      <View style={styles.summaryWrapper}>
-        <View style={styles.summary}>
-          <View>
-            <Text style={styles.summaryLabel}>Current Army And Points</Text>
-            <Text style={styles.summaryValue}>
-              {armyUnits.length} Units •{" "}
-              <Text style={overLimit && styles.overLimit}>
-                {totalPoints}
-                {pointLimit !== null && ` / ${pointLimit}`} pts
-              </Text>
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.titleRow}>
+        <BackButton onPress={() => navigation.goBack()} />
+        <View style={styles.titleBlock}>
+          <View style={styles.titleLine}>
+            {info && <MaterialCommunityIcons name={info.icon} size={28} color={info.color} />}
+            <Text style={[styles.title, info && { color: info.color }]}>
+              {faction ?? "All Units"}
             </Text>
           </View>
-
-          <Pressable
-            style={styles.builderButton}
-            onPress={() => navigation.navigate("Army")}>
-            <Text style={styles.builderButtonText}>Go to Army Builder</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.filters}>
-          <TextInput
-            value={filter.query}
-            onChangeText={(query) => setFilter((prev) => ({ ...prev, query }))}
-            placeholder="Search units, factions or keywords..."
-            placeholderTextColor="#6f6a60"
-            style={styles.search}
-            accessibilityLabel="Search units"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          <View style={styles.chipRow}>
-            {factions.map((faction) => (
-              <Chip
-                key={faction}
-                label={faction}
-                color={getFactionColor(faction)}
-                selected={filter.faction === faction}
-                onPress={() => toggle("faction", faction)}
-              />
-            ))}
-          </View>
-          <View style={styles.chipRow}>
-            {roles.map((role) => (
-              <Chip
-                key={role}
-                label={role}
-                selected={filter.role === role}
-                onPress={() => toggle("role", role)}
-              />
-            ))}
-            {isFiltered && (
-              <Pressable onPress={() => setFilter(EMPTY_FILTER)}>
-                <Text style={styles.clearFilters}>Clear filters</Text>
-              </Pressable>
-            )}
-          </View>
+          <Text style={styles.subtitle}>
+            {info ? info.tagline : "Search and filter every unit in every faction"}
+          </Text>
         </View>
       </View>
 
+      <ArmySummary onOpenArmy={() => navigation.navigate("Army")} />
+
+      <View style={styles.filters}>
+        <TextInput
+          value={filter.query}
+          onChangeText={(query) => setFilter((prev) => ({ ...prev, query }))}
+          placeholder={faction ? `Search ${faction} units...` : "Search units, factions or keywords..."}
+          placeholderTextColor="#6f6a60"
+          style={styles.search}
+          accessibilityLabel="Search units"
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+        {!faction && (
+          <View style={styles.chipRow}>
+            {factions.map((name) => (
+              <Chip
+                key={name}
+                label={name}
+                color={getFactionColor(name)}
+                selected={filter.faction === name}
+                onPress={() => toggle("faction", name)}
+              />
+            ))}
+          </View>
+        )}
+        <View style={styles.chipRow}>
+          {roles.map((role) => (
+            <Chip
+              key={role}
+              label={role}
+              color={info?.color}
+              selected={filter.role === role}
+              onPress={() => toggle("role", role)}
+            />
+          ))}
+          {isFiltered && (
+            <Pressable onPress={() => setFilter(EMPTY_FILTER)}>
+              <Text style={styles.clearFilters}>Clear filters</Text>
+            </Pressable>
+          )}
+        </View>
+        <Text style={styles.resultCount}>
+          {visibleUnits.length} of {units.length} units
+        </Text>
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
       <FlatList
         data={visibleUnits}
+        ListHeaderComponent={header}
         ListEmptyComponent={
           <Text style={styles.emptyText}>No units match your filters.</Text>
         }
@@ -161,6 +168,7 @@ export default function HomeScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => {
           const factionColor = getFactionColor(item.faction);
 
@@ -180,6 +188,7 @@ export default function HomeScreen({ navigation }: Props) {
                       role: item.role,
                       points: item.points,
                       keywords: item.keywords ?? [],
+                      image: item.image,
                     })
                   }
                   style={({ pressed }) => [
@@ -187,7 +196,7 @@ export default function HomeScreen({ navigation }: Props) {
                     pressed && styles.cardPressed,
                   ]}>
                   <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.meta}>{item.faction}</Text>
+                  {!faction && <Text style={styles.meta}>{item.faction}</Text>}
                   <Text style={styles.meta}>{item.role}</Text>
                   <Text style={[styles.points, { color: factionColor }]}>
                     {item.points} pts
@@ -240,35 +249,43 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0f1012",
-    paddingTop: 8,
-    paddingHorizontal: 16,
+  },
+  header: {
+    gap: 12,
+    marginBottom: 16,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  titleBlock: {
+    flex: 1,
+  },
+  titleLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   title: {
-    fontSize: 30,
-    color: "#d4af37",
-    textAlign: "center",
+    fontSize: 28,
+    color: GOLD,
     fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 8,
+    letterSpacing: 1,
+    flexShrink: 1,
   },
   subtitle: {
     color: "#9e9788",
-    textAlign: "center",
-    marginBottom: 24,
     fontSize: 14,
-  },
-  summaryWrapper: {
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  overLimit: {
-    color: "#ff5c5c",
+    marginTop: 4,
   },
   filters: {
     width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    marginTop: 12,
     gap: 10,
+  },
+  resultCount: {
+    color: "#6f6a60",
+    fontSize: 12,
   },
   search: {
     backgroundColor: "#1a1b1f",
@@ -298,30 +315,6 @@ const styles = StyleSheet.create({
     marginTop: 32,
     fontSize: 15,
   },
-  summary: {
-    width: "100%",
-    maxWidth: CONTENT_MAX_WIDTH,
-    backgroundColor: "#1a1b1f",
-    borderRadius: 14,
-    padding: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
-    borderLeftWidth: 4,
-    borderLeftColor: "#d4af37",
-  },
-  summaryLabel: {
-    color: "#888",
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  summaryValue: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-  },
   builderButton: {
     backgroundColor: "#d4af37",
     paddingHorizontal: 14,
@@ -342,7 +335,8 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
-    paddingTop: 4,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     paddingBottom: 30,
   },
   row: {

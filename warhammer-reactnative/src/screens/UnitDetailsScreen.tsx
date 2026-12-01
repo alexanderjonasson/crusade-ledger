@@ -3,50 +3,21 @@ import { View, Text, StyleSheet, ScrollView, Image, Pressable } from "react-nati
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import { useArmy } from "../context/ArmyContext";
-import { getFactionColor } from "../theme/factions";
-import type { ImageSourcePropType } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { getFactionInfo } from "../theme/factions";
+import { getUnitImage } from "../images";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "UnitDetails">;
 
-function getUnitImage(name: string): ImageSourcePropType | null {
-  switch (name) {
-    case "Necron Warriors":
-      return require("../../assets/images/units/necron-warriors.webp");
-    case "Overlord":
-      return require("../../assets/images/units/necron-overlord.webp");
-    case "Boyz":
-      return require("../../assets/images/units/ork-boyz.webp");
-    case "Warboss":
-      return require("../../assets/images/units/ork-warboss.webp");
-    case "Captain in Terminator Armour":
-      return require("../../assets/images/units/space-captain-terminator.webp");
-    case "Intercessor Squad":
-      return require("../../assets/images/units/space-intercessor.webp");
-    case "Crisis Battlesuits":
-      return require("../../assets/images/units/tau-crisis.webp");
-    case "Fire Warriors":
-      return require("../../assets/images/units/tau-fire-warriors.webp");
-    case "Hive Tyrant":
-      return require("../../assets/images/units/tyranids-hivetyrant.webp");
-    case "Termagants":
-      return require("../../assets/images/units/tyranids-termagants.webp");
-    default:
-      return null;
-  }
-}
-
-function getFactionTheme(faction: string) {
-  return { primary: getFactionColor(faction) };
-}
-
 export default function UnitDetailsScreen({ route, navigation }: Props) {
-  const { id, name, faction, role, points, keywords } = route.params;
+  const { id, name, faction, role, points, keywords, image: imageKey } = route.params;
   const { armyUnits, addUnit } = useArmy();
 
-  const image = getUnitImage(name);
-  const theme = getFactionTheme(faction);
+  const image = getUnitImage(imageKey);
+  const factionInfo = getFactionInfo(faction);
+  const theme = { primary: factionInfo.color };
   const inArmy = armyUnits.filter((unit) => unit.id === id).length;
 
   return (
@@ -56,7 +27,14 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
 
         <View style={styles.card}>
           <View style={styles.imageArea}>
-            {image && <Image source={image} style={styles.image} />}
+            {image ? (
+              <Image source={image} style={styles.image} />
+            ) : (
+              // Units without a picture show their faction's icon instead
+              <View style={[styles.placeholder, { borderColor: theme.primary }]}>
+                <MaterialCommunityIcons name={factionInfo.icon} size={72} color={theme.primary} />
+              </View>
+            )}
           </View>
 
           <View style={styles.info}>
@@ -169,6 +147,15 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#3a3d42",
     marginVertical: 14,
+  },
+  placeholder: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#1a1b1f",
   },
   keywords: {
     flexDirection: "row",
