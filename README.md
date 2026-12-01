@@ -28,7 +28,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Start screen with 19 factions, each with its own icon, colour, description and unit count
 - Over 150 units, browsable per faction or all together
 - Search by name, faction, role or keyword, and filter with faction and role chips
-- Unit detail screen with image (or the faction's icon), faction, role, points cost and keywords
+- Unit detail screen with the faction's emblem, role, points cost and keywords
 - Every unit links to the official Warhammer store, to its own product page or to a store search for its name, so users can see the real models and prices
 - Army builder: add or remove units and see the total points update live
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
@@ -47,7 +47,7 @@ warhammer-reactnative/   Expo app
   src/storage.ts         Saves and restores the army with AsyncStorage
   src/components/        Shared UI components
   src/theme/             Faction colours, icons and descriptions
-  src/images.ts          Bundled unit images, looked up by the unit's image key
+  src/store.ts           Builds the Warhammer store link for a unit
   src/types.ts           Shared types: Unit, Faction, ArmyUnit and the screen params
   src/config.ts          API URL configuration
 warhammer_api/           Express API

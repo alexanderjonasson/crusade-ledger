@@ -188,7 +188,6 @@ export default function UnitsScreen({ navigation, route }: Props) {
                       role: item.role,
                       points: item.points,
                       keywords: item.keywords ?? [],
-                      image: item.image,
                       storeUrl: item.storeUrl,
                     })
                   }
