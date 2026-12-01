@@ -1,6 +1,8 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, Image } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Image, Pressable } from "react-native";
 import BackButton from "../components/BackButton";
+import Chip from "../components/Chip";
+import { useArmy } from "../context/ArmyContext";
 import { getFactionColor } from "../theme/factions";
 import type { ImageSourcePropType } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -40,10 +42,12 @@ function getFactionTheme(faction: string) {
 }
 
 export default function UnitDetailsScreen({ route, navigation }: Props) {
-  const { name, faction, role, points } = route.params;
+  const { id, name, faction, role, points, keywords } = route.params;
+  const { armyUnits, addUnit } = useArmy();
 
   const image = getUnitImage(name);
   const theme = getFactionTheme(faction);
+  const inArmy = armyUnits.filter((unit) => unit.id === id).length;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -70,11 +74,30 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
             <Text style={[styles.points, { color: theme.primary }]}>
               {points} pts
             </Text>
+
+            {keywords.length > 0 && (
+              <>
+                <View style={styles.divider} />
+                <Text style={styles.label}>Keywords</Text>
+                <View style={styles.keywords}>
+                  {keywords.map((keyword) => (
+                    <Chip key={keyword} label={keyword} />
+                  ))}
+                </View>
+              </>
+            )}
           </View>
         </View>
 
-        <View style={styles.backWrapper}>
+        <View style={styles.actions}>
           <BackButton onPress={() => navigation.goBack()} />
+          <Pressable
+            style={[styles.addButton, { backgroundColor: theme.primary }]}
+            onPress={() => addUnit({ id, name, faction, role, points })}>
+            <Text style={styles.addButtonText}>
+              Add to Army{inArmy > 0 ? ` (${inArmy} in army)` : ""}
+            </Text>
+          </Pressable>
         </View>
       </View>
     </ScrollView>
@@ -147,8 +170,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#3a3d42",
     marginVertical: 14,
   },
-  backWrapper: {
+  keywords: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+  },
+  actions: {
     marginTop: 16,
-    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+  },
+  addButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    justifyContent: "center",
+  },
+  addButtonText: {
+    color: "#0f1012",
+    fontWeight: "800",
+    fontSize: 14,
   },
 });

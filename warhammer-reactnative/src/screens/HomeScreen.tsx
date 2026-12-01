@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
+  TextInput,
   FlatList,
   StyleSheet,
   ActivityIndicator,
@@ -12,6 +13,14 @@ import axios from "axios";
 import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
 import { GOLD, getFactionColor } from "../theme/factions";
+import Chip from "../components/Chip";
+import {
+  EMPTY_FILTER,
+  filterUnits,
+  isOverLimit,
+  uniqueValues,
+  type UnitFilter,
+} from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList, Unit } from "../types";
 
@@ -25,9 +34,21 @@ export default function HomeScreen({ navigation }: Props) {
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { armyUnits, addUnit, removeUnit, totalPoints } = useArmy();
+  const [filter, setFilter] = useState<UnitFilter>(EMPTY_FILTER);
+  const { armyUnits, addUnit, removeUnit, totalPoints, pointLimit } = useArmy();
   const { width } = useWindowDimensions();
   const numColumns = width > 900 ? 2 : 1;
+
+  const factions = useMemo(() => uniqueValues(units, "faction"), [units]);
+  const roles = useMemo(() => uniqueValues(units, "role"), [units]);
+  const visibleUnits = useMemo(() => filterUnits(units, filter), [units, filter]);
+  const isFiltered =
+    filter.query !== "" || filter.faction !== null || filter.role !== null;
+  const overLimit = isOverLimit(totalPoints, pointLimit);
+
+  // Tapping the selected chip again clears that filter
+  const toggle = (field: "faction" | "role", value: string) =>
+    setFilter((prev) => ({ ...prev, [field]: prev[field] === value ? null : value }));
 
   const loadUnits = useCallback(() => {
     setLoading(true);
@@ -73,7 +94,11 @@ export default function HomeScreen({ navigation }: Props) {
           <View>
             <Text style={styles.summaryLabel}>Current Army And Points</Text>
             <Text style={styles.summaryValue}>
-              {armyUnits.length} Units • {totalPoints} pts
+              {armyUnits.length} Units •{" "}
+              <Text style={overLimit && styles.overLimit}>
+                {totalPoints}
+                {pointLimit !== null && ` / ${pointLimit}`} pts
+              </Text>
             </Text>
           </View>
 
@@ -83,10 +108,52 @@ export default function HomeScreen({ navigation }: Props) {
             <Text style={styles.builderButtonText}>Go to Army Builder</Text>
           </Pressable>
         </View>
+
+        <View style={styles.filters}>
+          <TextInput
+            value={filter.query}
+            onChangeText={(query) => setFilter((prev) => ({ ...prev, query }))}
+            placeholder="Search units, factions or keywords..."
+            placeholderTextColor="#6f6a60"
+            style={styles.search}
+            accessibilityLabel="Search units"
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          <View style={styles.chipRow}>
+            {factions.map((faction) => (
+              <Chip
+                key={faction}
+                label={faction}
+                color={getFactionColor(faction)}
+                selected={filter.faction === faction}
+                onPress={() => toggle("faction", faction)}
+              />
+            ))}
+          </View>
+          <View style={styles.chipRow}>
+            {roles.map((role) => (
+              <Chip
+                key={role}
+                label={role}
+                selected={filter.role === role}
+                onPress={() => toggle("role", role)}
+              />
+            ))}
+            {isFiltered && (
+              <Pressable onPress={() => setFilter(EMPTY_FILTER)}>
+                <Text style={styles.clearFilters}>Clear filters</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
       </View>
 
       <FlatList
-        data={units}
+        data={visibleUnits}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No units match your filters.</Text>
+        }
         key={numColumns}
         numColumns={numColumns}
         keyExtractor={(item) => item._id}
@@ -111,7 +178,8 @@ export default function HomeScreen({ navigation }: Props) {
                       name: item.name,
                       faction: item.faction,
                       role: item.role,
-                      points: String(item.points),
+                      points: item.points,
+                      keywords: item.keywords ?? [],
                     })
                   }
                   style={({ pressed }) => [
@@ -192,6 +260,43 @@ const styles = StyleSheet.create({
   summaryWrapper: {
     alignItems: "center",
     marginBottom: 16,
+  },
+  overLimit: {
+    color: "#ff5c5c",
+  },
+  filters: {
+    width: "100%",
+    maxWidth: CONTENT_MAX_WIDTH,
+    marginTop: 12,
+    gap: 10,
+  },
+  search: {
+    backgroundColor: "#1a1b1f",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: "#f3f0e8",
+    fontSize: 15,
+  },
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  clearFilters: {
+    color: "#d4af37",
+    fontWeight: "700",
+    fontSize: 13,
+    marginLeft: 4,
+  },
+  emptyText: {
+    color: "#9e9788",
+    textAlign: "center",
+    marginTop: 32,
+    fontSize: 15,
   },
   summary: {
     width: "100%",

@@ -25,7 +25,8 @@ export type RootStackParamList = {
     name: string;
     faction: string;
     role: string;
-    points: string;
+    points: number;
+    keywords: string[];
   };
   Army: undefined;
 };
