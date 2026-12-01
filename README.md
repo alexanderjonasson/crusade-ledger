@@ -12,11 +12,15 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - **Language:** TypeScript (strict mode) in both the app and the API
 - **Testing:** Jest + React Native Testing Library (app), Vitest + Supertest (API), run on every push with GitHub Actions
 
-![Home screen](docs/home.png)
+![Faction overview](docs/factions.png)
 
 <p>
-  <img src="docs/army-builder.png" alt="Army builder" width="58%" />
-  <img src="docs/unit-details.png" alt="Unit details" width="38%" />
+  <img src="docs/units.png" alt="Space Marines units" width="49%" />
+  <img src="docs/army-builder.png" alt="Army builder with a 1000 pt limit" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/unit-details.png" alt="Unit details with a link to the Warhammer store" width="40%" />
 </p>
 
 ## Features
