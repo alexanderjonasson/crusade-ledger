@@ -6,6 +6,14 @@ export interface Unit {
   role: string;
   points: number;
   keywords: string[];
+  // Key of a bundled image (see src/images.ts), if the unit has one
+  image?: string;
+}
+
+// A faction as it comes from GET /api/factions
+export interface Faction {
+  name: string;
+  unitCount: number;
 }
 
 // A unit that has been added to the army
@@ -19,7 +27,9 @@ export interface ArmyUnit {
 
 // The screens in the app and the params each screen takes
 export type RootStackParamList = {
-  Home: undefined;
+  Factions: undefined;
+  // Without a faction the screen lists every unit
+  Units: { faction?: string };
   UnitDetails: {
     id: string;
     name: string;
@@ -27,6 +37,7 @@ export type RootStackParamList = {
     role: string;
     points: number;
     keywords: string[];
+    image?: string;
   };
   Army: undefined;
 };

@@ -1,13 +1,91 @@
+import type { ComponentProps } from "react";
+import type MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+
 export const GOLD = "#d4af37";
 
-const FACTION_COLORS: Record<string, string> = {
-  Necrons: "#39ff88",
-  Orks: "#2ecc71",
-  "Space Marines": "#4da3ff",
-  "T'au Empire": "#ff4d4d",
-  Tyranids: "#b56cff",
+type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+
+export type FactionInfo = {
+  color: string;
+  icon: IconName;
+  tagline: string;
 };
 
+// How each faction looks in the app. The list of factions itself comes
+// from the API, so a faction missing here still works with DEFAULT_INFO.
+const FACTIONS: Record<string, FactionInfo> = {
+  "Space Marines": {
+    color: "#4da3ff",
+    icon: "shield-sword",
+    tagline: "Genetically enhanced warriors in power armour, the Emperor's finest.",
+  },
+  Necrons: {
+    color: "#39ff88",
+    icon: "robot",
+    tagline: "Undying android legions waking from aeons of slumber.",
+  },
+  Orks: {
+    color: "#2ecc71",
+    icon: "axe",
+    tagline: "A green tide that lives for war, loud guns and louder vehicles.",
+  },
+  "T'au Empire": {
+    color: "#ff4d4d",
+    icon: "crosshairs-gps",
+    tagline: "Advanced battlesuits and pinpoint firepower for the Greater Good.",
+  },
+  Tyranids: {
+    color: "#b56cff",
+    icon: "bug",
+    tagline: "An endless swarm of bio-engineered monsters that devours worlds.",
+  },
+  Aeldari: {
+    color: "#22d3ee",
+    icon: "star-four-points",
+    tagline: "An ancient, graceful race of fast strikes and psychic power.",
+  },
+  "Chaos Space Marines": {
+    color: "#f97316",
+    icon: "skull",
+    tagline: "Traitor legions sworn to the Dark Gods of Chaos.",
+  },
+  "Astra Militarum": {
+    color: "#a3a86b",
+    icon: "tank",
+    tagline: "Countless soldiers and heavy armour holding the line for humanity.",
+  },
+  "Adeptus Custodes": {
+    color: "#f5c542",
+    icon: "crown",
+    tagline: "The Emperor's golden guardians, few in number but unmatched in skill.",
+  },
+  "Death Guard": {
+    color: "#c5d86d",
+    icon: "biohazard",
+    tagline: "Rot-ridden, relentless warriors who spread plague and decay.",
+  },
+  "Leagues of Votann": {
+    color: "#f4a261",
+    icon: "pickaxe",
+    tagline: "Hardy, pragmatic prospectors armed with advanced tech.",
+  },
+  "Adepta Sororitas": {
+    color: "#fda4af",
+    icon: "fire",
+    tagline: "Battle sisters whose faith burns as hot as their flamers.",
+  },
+};
+
+const DEFAULT_INFO: FactionInfo = {
+  color: GOLD,
+  icon: "sword-cross",
+  tagline: "Warriors of the 41st millennium.",
+};
+
+export function getFactionInfo(faction: string): FactionInfo {
+  return FACTIONS[faction] ?? DEFAULT_INFO;
+}
+
 export function getFactionColor(faction: string): string {
-  return FACTION_COLORS[faction] ?? GOLD;
+  return getFactionInfo(faction).color;
 }
