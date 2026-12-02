@@ -12,6 +12,7 @@ import UnitDetailsScreen from "./src/screens/UnitDetailsScreen";
 import ArmyScreen from "./src/screens/ArmyScreen";
 import AccountScreen from "./src/screens/AccountScreen";
 import SharedArmyScreen from "./src/screens/SharedArmyScreen";
+import AdminScreen from "./src/screens/AdminScreen";
 import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -84,6 +85,7 @@ export default function App() {
                 component={SharedArmyScreen}
                 options={{ title: "Shared Army" }}
               />
+              <Stack.Screen name="Admin" component={AdminScreen} options={{ title: "Admin" }} />
               </Stack.Navigator>
             </NavigationContainer>
           </SafeAreaView>

@@ -37,6 +37,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
 - Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo account
 - Share links: turn on a public link for a saved army; anyone can open it without an account, copy the list or load it into their own army builder, and the owner can turn the link off again
+- Admin page: admins can add, edit and delete units from inside the app, with search, validation messages and a confirm step before deleting
 - Identical units are grouped in the army list (e.g. "Boyz ×3")
 - Responsive layout from phone to wide desktop
 - Skeleton placeholders while data loads, and error states with a retry button
@@ -46,7 +47,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ```
 warhammer-reactnative/   Expo app
-  src/screens/           Factions, Units, UnitDetails, Army, Account and SharedArmy screens
+  src/screens/           Factions, Units, UnitDetails, Army, Account, SharedArmy and Admin screens
   src/auth/              AuthContext, API calls for accounts and armies, token storage
   src/context/           ArmyContext: global army state (React Context)
   src/logic/             Pure army logic: points, grouping, limits, filtering
@@ -60,10 +61,12 @@ warhammer_api/           Express API
   data/units.json        All unit data (the source of truth for the database)
   data/loadUnits.ts      Reads and validates units.json
   scripts/seed.ts        Uploads units.json to MongoDB
+  scripts/set-role.ts    Makes an account an admin (or a normal user again)
   models/                Mongoose schemas: Unit, User and Army
-  routes/                Auth and army routes (with integration tests)
+  routes/                Auth, army, share and admin unit routes (with integration tests)
   middleware/            requireAuth / requireAdmin and the JSON error handler
   lib/tokens.ts          Signs and verifies JWT login tokens
+  lib/userRoles.ts       Changes an account's role
   api/index.ts           Vercel serverless entry point
   app.ts                 Express app and routes
   db.ts                  Shared MongoDB connection
@@ -99,6 +102,23 @@ warhammer_api/           Express API
 
 Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed. Share links use a random 128-bit code rather than the army's id, so they can't be guessed either.
 
+### Admin
+
+| Method | Route            | Auth  | Description                                          |
+| ------ | ---------------- | ----- | ---------------------------------------------------- |
+| POST   | `/api/units`     | admin | Add a unit (`409` if the faction already has that name) |
+| PUT    | `/api/units/:id` | admin | Change a unit                                        |
+| DELETE | `/api/units/:id` | admin | Delete a unit                                        |
+
+Normal users get `403`. The admin check reads the role from the database on every request instead of trusting the token, so taking the role away works at once. There is no way to become an admin through the API; an admin is made from the command line:
+
+```bash
+cd warhammer_api
+npm run set-role -- you@example.com admin   # or "user" to take it away again
+```
+
+The account must already exist (register in the app first). The admin page then shows up on the start screen.
+
 ## Unit data
 
 All units live in [`warhammer_api/data/units.json`](warhammer_api/data/units.json). To add or change units, edit that file and run:
@@ -112,6 +132,8 @@ npm run seed -- --prune # also remove units that are no longer in the file
 A unit can have an optional `storeUrl` with a direct link to its product page; without one the app links to a store search for the unit's name.
 
 The seed script validates the whole file first (known roles, whole-number points, no duplicates, store links only to www.warhammer.com) and only then writes to the database. Units are matched on faction + name, so it is safe to run as often as you like. The same validation runs in the test suite, so CI fails if the file contains a broken unit.
+
+Changes made on the admin page go straight into the database. `units.json` and the seed script are still the way to add many units at once; note that seeding overwrites a unit with the same faction + name, and `--prune` removes units added on the admin page.
 
 Points values are approximate and for demonstration only; they are not official and may not match the current rules.
 
