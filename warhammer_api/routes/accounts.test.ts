@@ -1,0 +1,235 @@
+// Integration tests for accounts and saved armies, run against a real
+// MongoDB server started in memory for this test file.
+import request from "supertest";
+import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import app from "../app";
+import { UserModel } from "../models/user";
+import { ArmyModel } from "../models/army";
+import { MAX_ARMIES_PER_USER } from "./armies";
+
+let mongo: MongoMemoryServer;
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create();
+  process.env.MONGO_URI = mongo.getUri("warhammer-test");
+  process.env.JWT_SECRET = "test-secret-that-is-at-least-32-characters-long";
+}, 120_000); // the first run downloads a MongoDB binary
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+beforeEach(async () => {
+  if (mongoose.connection.readyState === 1) {
+    await UserModel.deleteMany({});
+    await ArmyModel.deleteMany({});
+  }
+});
+
+const alice = { email: "Alice@Example.com", password: "correct horse battery", displayName: "Alice" };
+const bob = { email: "bob@example.com", password: "another long password", displayName: "Bob" };
+
+const sampleArmy = {
+  name: "Waaagh!",
+  pointLimit: 500,
+  units: [
+    { id: "u1", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
+    { id: "u1", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
+    { id: "u2", name: "Warboss", faction: "Orks", role: "HQ", points: 80 },
+  ],
+};
+
+async function register(user = alice) {
+  const res = await request(app).post("/api/auth/register").send(user);
+  expect(res.status).toBe(201);
+  return res.body.token as string;
+}
+
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+describe("POST /api/auth/register", () => {
+  it("creates an account and returns a token, but never the password hash", async () => {
+    const res = await request(app).post("/api/auth/register").send(alice);
+
+    expect(res.status).toBe(201);
+    expect(res.body.token).toEqual(expect.any(String));
+    expect(res.body.user).toEqual({
+      id: expect.any(String),
+      email: "alice@example.com", // stored in lower case
+      displayName: "Alice",
+      role: "user",
+    });
+    expect(JSON.stringify(res.body)).not.toContain("passwordHash");
+  });
+
+  it("stores a bcrypt hash, not the password", async () => {
+    await register();
+    const user = await UserModel.findOne({ email: "alice@example.com" });
+
+    expect(user!.passwordHash).not.toBe(alice.password);
+    expect(user!.passwordHash).toMatch(/^\$2[aby]\$/);
+  });
+
+  it("refuses a second account with the same email, in any letter case", async () => {
+    await register();
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ ...alice, email: "ALICE@example.com" });
+
+    expect(res.status).toBe(409);
+  });
+
+  it("explains which fields are invalid", async () => {
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "not-an-email", password: "short", displayName: "A" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual([
+      "displayName",
+      "email",
+      "password",
+    ]);
+  });
+});
+
+describe("POST /api/auth/login", () => {
+  it("logs in with the right password", async () => {
+    await register();
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "alice@example.com", password: alice.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.displayName).toBe("Alice");
+  });
+
+  it("gives the same answer for a wrong password and an unknown email", async () => {
+    await register();
+    const wrongPassword = await request(app)
+      .post("/api/auth/login")
+      .send({ email: alice.email, password: "wrong password" });
+    const unknownEmail = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "nobody@example.com", password: "whatever" });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(wrongPassword.body).toEqual(unknownEmail.body);
+  });
+});
+
+describe("GET /api/auth/me", () => {
+  it("returns the logged-in user", async () => {
+    const token = await register();
+    const res = await request(app).get("/api/auth/me").set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.email).toBe("alice@example.com");
+  });
+
+  it("rejects missing, malformed and tampered tokens", async () => {
+    const token = await register();
+    const forged = jwt.sign({ sub: "x", role: "admin" }, "some-other-secret-that-is-long-enough");
+
+    for (const header of [{}, { Authorization: "Token abc" }, auth(forged), auth(token + "x")]) {
+      const res = await request(app).get("/api/auth/me").set(header);
+      expect(res.status).toBe(401);
+    }
+  });
+});
+
+describe("POST /api/auth/demo", () => {
+  it("creates the demo account with a sample army once and reuses it", async () => {
+    const first = await request(app).post("/api/auth/demo");
+    const second = await request(app).post("/api/auth/demo");
+
+    expect(first.status).toBe(200);
+    expect(second.body.user.id).toBe(first.body.user.id);
+
+    const armies = await request(app).get("/api/armies").set(auth(second.body.token));
+    expect(armies.body).toHaveLength(1);
+    expect(armies.body[0].name).toBe("Hive Fleet Example");
+  });
+});
+
+describe("/api/armies", () => {
+  it("requires a login", async () => {
+    const res = await request(app).get("/api/armies");
+    expect(res.status).toBe(401);
+  });
+
+  it("saves, lists, updates and deletes the user's armies", async () => {
+    const token = await register();
+
+    const created = await request(app).post("/api/armies").set(auth(token)).send(sampleArmy);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ name: "Waaagh!", pointLimit: 500, totalPoints: 250 });
+    const id = created.body.id;
+
+    const list = await request(app).get("/api/armies").set(auth(token));
+    expect(list.body.map((a: { id: string }) => a.id)).toEqual([id]);
+
+    const updated = await request(app)
+      .put(`/api/armies/${id}`)
+      .set(auth(token))
+      .send({ ...sampleArmy, name: "Big Waaagh!", pointLimit: 1000 });
+    expect(updated.status).toBe(200);
+    expect(updated.body).toMatchObject({ name: "Big Waaagh!", pointLimit: 1000 });
+
+    const removed = await request(app).delete(`/api/armies/${id}`).set(auth(token));
+    expect(removed.status).toBe(204);
+
+    const afterDelete = await request(app).get(`/api/armies/${id}`).set(auth(token));
+    expect(afterDelete.status).toBe(404);
+  });
+
+  it("never shows, changes or deletes another user's army", async () => {
+    const aliceToken = await register(alice);
+    const bobToken = await register(bob);
+    const { body: army } = await request(app).post("/api/armies").set(auth(aliceToken)).send(sampleArmy);
+
+    const asBob = [
+      await request(app).get(`/api/armies/${army.id}`).set(auth(bobToken)),
+      await request(app).put(`/api/armies/${army.id}`).set(auth(bobToken)).send(sampleArmy),
+      await request(app).delete(`/api/armies/${army.id}`).set(auth(bobToken)),
+    ];
+    expect(asBob.map((res) => res.status)).toEqual([404, 404, 404]);
+
+    const bobsList = await request(app).get("/api/armies").set(auth(bobToken));
+    expect(bobsList.body).toEqual([]);
+    expect(await ArmyModel.countDocuments()).toBe(1);
+  });
+
+  it("validates the army", async () => {
+    const token = await register();
+    const res = await request(app)
+      .post("/api/armies")
+      .set(auth(token))
+      .send({ ...sampleArmy, name: "", pointLimit: 750 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual(["name", "pointLimit"]);
+  });
+
+  it("returns 404 for an id that is not a valid MongoDB id", async () => {
+    const token = await register();
+    const res = await request(app).get("/api/armies/not-an-id").set(auth(token));
+    expect(res.status).toBe(404);
+  });
+
+  it("limits how many armies one user can save", async () => {
+    const token = await register();
+    const { body } = await request(app).get("/api/auth/me").set(auth(token));
+    await ArmyModel.insertMany(
+      Array.from({ length: MAX_ARMIES_PER_USER }, (_, i) => ({ ...sampleArmy, name: `Army ${i}`, owner: body.user.id })),
+    );
+
+    const res = await request(app).post("/api/armies").set(auth(token)).send(sampleArmy);
+    expect(res.status).toBe(400);
+  });
+});
