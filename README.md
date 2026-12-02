@@ -33,6 +33,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Every unit links to the official Warhammer store, to its own product page or to a store search for its name, so users can see the real models and prices
 - Army builder: add or remove units and see the total points update live
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
+- Army check based on the matched play rules: a Warlord (HQ) is required, the Rule of Three (at most 3 of a unit, 6 for Battleline and Transports), one faction and the points limit, with a "Battle-ready" badge or a list of what to fix
 - The army and game size are saved on the device and restored on the next visit
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
 - Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo user or demo admin
@@ -50,7 +51,7 @@ warhammer-reactnative/   Expo app
   src/screens/           Factions, Units, UnitDetails, Army, Account, SharedArmy and Admin screens
   src/auth/              AuthContext, API calls for accounts and armies, token storage
   src/context/           ArmyContext: global army state (React Context)
-  src/logic/             Pure army logic: points, grouping, limits, filtering
+  src/logic/             Pure army logic: points, grouping, limits, filtering and the army rules
   src/storage.ts         Saves and restores the army with AsyncStorage
   src/components/        Shared UI components
   src/theme/             Faction colours, icons and descriptions
