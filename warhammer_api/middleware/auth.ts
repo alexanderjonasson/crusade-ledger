@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { verifyToken, type TokenPayload } from "../lib/tokens";
+import { connectDB } from "../db";
+import { UserModel } from "../models/user";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -25,10 +27,19 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-export function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  if (req.auth?.role !== "admin") {
-    res.status(403).json({ error: "Admins only" });
-    return;
+// Use after requireAuth. The role is read from the database on every
+// request rather than trusted from the token, so taking someone's admin
+// role away works immediately, even for a login that is already open.
+export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    await connectDB();
+    const user = req.auth ? await UserModel.findById(req.auth.sub).select("role") : null;
+    if (user?.role !== "admin") {
+      res.status(403).json({ error: "Admins only" });
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
   }
-  next();
 }

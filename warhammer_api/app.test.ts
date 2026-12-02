@@ -7,7 +7,8 @@ import { UnitModel } from "./models/warhammer";
 // The tests never touch a real database: both the connection and the
 // model are replaced with mocks.
 vi.mock("./db", () => ({ connectDB: vi.fn() }));
-vi.mock("./models/warhammer", () => ({
+vi.mock("./models/warhammer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./models/warhammer")>()),
   UnitModel: { find: vi.fn(), findById: vi.fn(), aggregate: vi.fn() },
 }));
 
