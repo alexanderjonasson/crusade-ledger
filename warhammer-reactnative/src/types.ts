@@ -44,4 +44,6 @@ export type RootStackParamList = {
   Account: undefined;
   // Read-only view of an army someone shared, opened from a link
   SharedArmy: { shareId: string };
+  // Add, edit and delete units (admins only)
+  Admin: undefined;
 };

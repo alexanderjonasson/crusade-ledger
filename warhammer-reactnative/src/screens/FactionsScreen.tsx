@@ -180,6 +180,17 @@ export default function FactionsScreen({ navigation }: Props) {
                 {user ? `My armies · ${user.displayName}` : "Log in to save armies"}
               </Text>
             </Pressable>
+
+            {user?.role === "admin" && (
+              <Pressable
+                style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
+                onPress={() => navigation.navigate("Admin")}
+                accessibilityRole="button"
+                accessibilityLabel="Admin">
+                <MaterialCommunityIcons name="shield-crown-outline" size={18} color={GOLD} />
+                <Text style={styles.secondaryButtonText}>Admin</Text>
+              </Pressable>
+            )}
           </View>
         </View>
 

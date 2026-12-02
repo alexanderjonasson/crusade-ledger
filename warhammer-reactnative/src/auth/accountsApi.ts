@@ -1,6 +1,6 @@
 import axios from "axios";
 import { API_URL } from "../config";
-import type { ArmyUnit } from "../types";
+import type { ArmyUnit, Unit } from "../types";
 import type { PointLimit } from "../logic/army";
 
 export type User = {
@@ -39,6 +39,16 @@ export type ArmyInput = {
 
 type AuthResponse = { token: string; user: User };
 
+// A unit as an admin creates or edits it
+export type UnitInput = {
+  name: string;
+  faction: string;
+  role: string;
+  points: number;
+  keywords: string[];
+  storeUrl?: string;
+};
+
 async function call<T>(
   method: "get" | "post" | "put" | "delete",
   path: string,
@@ -73,6 +83,12 @@ export const accountsApi = {
     call<{ shareId: string }>("post", `/api/armies/${id}/share`, { token }),
   unshareArmy: (token: string, id: string) =>
     call<void>("delete", `/api/armies/${id}/share`, { token }),
+  // Admins only
+  createUnit: (token: string, data: UnitInput) => call<Unit>("post", "/api/units", { token, data }),
+  updateUnit: (token: string, id: string, data: UnitInput) =>
+    call<Unit>("put", `/api/units/${id}`, { token, data }),
+  deleteUnit: (token: string, id: string) => call<void>("delete", `/api/units/${id}`, { token }),
+
   getSharedArmy: (shareId: string) =>
     call<SharedArmyRecord>("get", `/api/shared/${encodeURIComponent(shareId)}`),
 };

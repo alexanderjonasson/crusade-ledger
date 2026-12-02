@@ -6,6 +6,7 @@ import { UnitModel } from "./models/warhammer";
 import { authRouter } from "./routes/auth";
 import { armiesRouter } from "./routes/armies";
 import { sharedRouter } from "./routes/shared";
+import { adminUnitsRouter } from "./routes/adminUnits";
 import { errorHandler } from "./middleware/errors";
 
 const app = express();
@@ -20,6 +21,8 @@ app.use(express.json({ limit: "100kb" }));
 app.use("/api/auth", authRouter);
 app.use("/api/armies", armiesRouter);
 app.use("/api/shared", sharedRouter);
+// POST/PUT/DELETE on units, admins only; the GET routes below stay public
+app.use("/api/units", adminUnitsRouter);
 
 app.get("/", (req, res) => {
   res.json({ message: "Warhammer 40k API is running" });

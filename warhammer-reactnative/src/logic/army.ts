@@ -65,7 +65,9 @@ export function filterUnits(units: Unit[], filter: UnitFilter): Unit[] {
   });
 }
 
-const ROLE_ORDER = ["HQ", "Battleline", "Elite", "Fast Attack", "Heavy Support", "Transport"];
+// The battlefield roles a unit can have, in table order
+export const UNIT_ROLES = ["HQ", "Battleline", "Elite", "Fast Attack", "Heavy Support", "Transport"];
+const ROLE_ORDER = UNIT_ROLES;
 
 // Plain-text army list for sharing, grouped by faction and role, e.g.
 //
