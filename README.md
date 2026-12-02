@@ -14,11 +14,17 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - **Language:** TypeScript (strict mode) in both the app and the API
 - **Testing:** Jest + React Native Testing Library (app), Vitest + Supertest (API) and Playwright end-to-end tests in a real browser, all run on every push with GitHub Actions
 
+**Try it without signing up:** open the live demo, press *Log in to save armies* and pick **Demo user** or **Demo admin**. The demo is reset every night.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Building an Ork army: the army check asks for a Warlord, a Warboss is added and the army becomes battle-ready" width="300" />
+</p>
+
 ![Faction overview](docs/factions.png)
 
 <p>
   <img src="docs/units.png" alt="Space Marines units" width="49%" />
-  <img src="docs/army-builder.png" alt="Army builder with a 1000 pt limit" width="49%" />
+  <img src="docs/army-builder.png" alt="Army builder with the army check: a battle-ready Tyranid army at 790 / 1000 pts" width="49%" />
 </p>
 
 <p align="center">
@@ -46,6 +52,44 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Responsive layout from phone to wide desktop
 - Skeleton placeholders while data loads, and error states with a retry button
 - Custom app icon, favicon, page titles per screen and a link preview image for sharing
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    web["Web app<br/>(Vercel)"]
+    android["Android APK<br/>(EAS Build)"]
+    expo["Expo Go<br/>(development)"]
+  end
+  subgraph API["Express API on Vercel"]
+    public["Public routes<br/>units, factions, shared armies"]
+    auth["requireAuth<br/>JWT"]
+    admin["requireAdmin<br/>role read from DB"]
+    cron["Nightly cron<br/>demo reset"]
+  end
+  db[("MongoDB Atlas<br/>units, users, armies")]
+  json["data/units.json"]
+
+  web & android & expo -->|HTTPS + JSON| public
+  web & android & expo -->|Bearer token| auth
+  auth --> admin
+  public & auth & admin --> db
+  cron -->|seed| db
+  json -.->|npm run seed| db
+```
+
+One React Native code base runs on the web, on Android and in Expo Go, and talks to one Express API. The API runs as a serverless function on Vercel and keeps a single cached MongoDB connection between requests.
+
+### Design decisions
+
+- **Army rules are pure functions.** Points, grouping and the matched play rules live in `src/logic` with no React in them, so they are tested directly and the screens only display the result. The rules explain problems instead of blocking the player.
+- **The army is a snapshot.** A saved army stores a copy of each unit as it was when added, so later changes to the unit data never change someone's saved list.
+- **The admin role is checked in the database on every request,** not trusted from the token. Taking someone's admin rights away works at once, even for a login that is already open.
+- **Other people's armies answer 404, not 403,** so ids can't be probed. Share links use a separate random 128-bit code instead of the army's id, and can be turned off.
+- **Anyone can be the demo admin, so the demo resets itself.** A Vercel cron job puts the units back to `units.json` every night and gives the demo accounts only their sample army back; real users are never touched.
+- **`units.json` is the source of truth for unit data.** It is validated (roles, points, duplicates, store links only to the official store) in CI and before every seed, so a typo can't reach the database.
+- **Tests at three levels.** Pure logic and screens with Jest, every API route against a real in-memory MongoDB with Vitest, and the main user journeys in a real browser with Playwright, all on every pull request.
 
 ## Project structure
 
@@ -77,6 +121,7 @@ warhammer_api/           Express API
   app.ts                 Express app and routes
   db.ts                  Shared MongoDB connection
   server.ts              Local development server
+e2e/                     Playwright end-to-end tests, and the scripts that make the README images
 ```
 
 ## API
@@ -201,6 +246,9 @@ cd warhammer-reactnative && npm test   # Jest + React Native Testing Library
 cd warhammer_api && npm test           # Vitest + Supertest
 ```
 
+- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions, units, army and account screens rendered against a mocked API: navigation, filtering, searching, adding units, copying the list, logging in and out, restoring a login, saving and opening armies, and the error states.
+- **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file. Account tests cover registration, password hashing, login, forged and expired tokens, the demo account, and that users can never read, change or delete each other's armies.
+
 ### End-to-end tests
 
 The [`e2e`](e2e) folder has Playwright tests that click through the real web app in Chromium, the way a user would:
@@ -220,8 +268,7 @@ npm run build-app   # web build of the app, pointed at the test API
 npm test
 ```
 
-- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions, units, army and account screens rendered against a mocked API: navigation, filtering, searching, adding units, copying the list, logging in and out, restoring a login, saving and opening armies, and the error states.
-- **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file. Account tests cover registration, password hashing, login, forged and expired tokens, the demo account, and that users can never read, change or delete each other's armies.
+The images in this README are made the same way, so they can be refreshed when the app changes: `npm run record-demo` in `e2e` clicks through the app and writes `docs/demo.gif`, and `npm run screenshots` retakes the screenshots in `docs/`.
 
 GitHub Actions runs the type check and the tests for both projects, and the end-to-end tests, on every push and pull request ([workflow](.github/workflows/ci.yml)).
 
