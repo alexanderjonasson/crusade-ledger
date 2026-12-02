@@ -128,8 +128,8 @@ export default function FactionsScreen({ navigation }: Props) {
             style={styles.watermark}
           />
 
-          <Text style={styles.overline}>WARHAMMER 40,000</Text>
-          <Text style={[styles.title, !isWide && styles.titleNarrow]}>Army Builder</Text>
+          <Text style={[styles.overline, !isWide && styles.overlineNarrow]}>WARHAMMER 40K ARMY BUILDER</Text>
+          <Text style={[styles.title, !isWide && styles.titleNarrow]}>Crusade Ledger</Text>
           <Text style={styles.lead}>
             Browse every faction, inspect their units and build an army that fits your
             game&apos;s points limit.
@@ -283,6 +283,10 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 4,
     marginBottom: 8,
+  },
+  overlineNarrow: {
+    fontSize: 11,
+    letterSpacing: 2,
   },
   title: {
     color: "#f3e7c3",

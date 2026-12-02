@@ -41,7 +41,7 @@ describe("FactionsScreen", () => {
   it("shows the totals in the hero", async () => {
     await renderFactions();
 
-    expect(await screen.findByText("Army Builder")).toBeOnTheScreen();
+    expect(await screen.findByText("Crusade Ledger")).toBeOnTheScreen();
     expect(screen.getByText("4")).toBeOnTheScreen(); // factions
     expect(screen.getByText("24")).toBeOnTheScreen(); // units
     expect(screen.getByText("Search all 24 units")).toBeOnTheScreen();

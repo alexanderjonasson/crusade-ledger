@@ -17,7 +17,7 @@ import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BACKGROUND = "#0f1012";
-const APP_TITLE = "Warhammer 40K Army Builder";
+const APP_TITLE = "Crusade Ledger · Warhammer 40K Army Builder";
 
 // Web addresses. Only the start page and shared armies get their own URL,
 // so a share link opens straight to the army. Every other screen keeps
@@ -60,11 +60,11 @@ export default function App() {
             <NavigationContainer
               linking={linking}
               documentTitle={{
-                // Browser tab title, e.g. "Tyranids · Army Builder"
+                // Browser tab title, e.g. "Tyranids · Crusade Ledger"
                 formatter: (options, route) =>
                   route?.name === "Factions" || !options?.title
                     ? APP_TITLE
-                    : `${options.title} · Army Builder`,
+                    : `${options.title} · Crusade Ledger`,
               }}>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="Factions" component={FactionsScreen} />
