@@ -98,7 +98,7 @@ describe("FactionsScreen", () => {
 
     await fireEvent.press(await screen.findByText("View the source on GitHub"));
     expect(Linking.openURL).toHaveBeenCalledWith(
-      "https://github.com/alexanderjonasson/warhammer-army-builder",
+      "https://github.com/alexanderjonasson/crusade-ledger",
     );
   });
 

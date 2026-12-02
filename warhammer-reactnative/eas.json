@@ -11,7 +11,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://warhammer-army-builder-api.vercel.app",
-        "EXPO_PUBLIC_APP_URL": "https://warhammer-army-builder-app.vercel.app"
+        "EXPO_PUBLIC_APP_URL": "https://crusade-ledger.vercel.app"
       }
     },
     "production": {
@@ -20,7 +20,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://warhammer-army-builder-api.vercel.app",
-        "EXPO_PUBLIC_APP_URL": "https://warhammer-army-builder-app.vercel.app"
+        "EXPO_PUBLIC_APP_URL": "https://crusade-ledger.vercel.app"
       }
     }
   }

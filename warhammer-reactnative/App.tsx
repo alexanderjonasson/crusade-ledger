@@ -23,7 +23,8 @@ const APP_TITLE = "Crusade Ledger · Warhammer 40K Army Builder";
 // so a share link opens straight to the army. Every other screen keeps
 // the address at "/", which means a reload always lands somewhere valid.
 const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ["https://warhammer-army-builder-app.vercel.app"],
+  // The old address still works, so links made before the rename keep opening the app
+  prefixes: ["https://crusade-ledger.vercel.app", "https://warhammer-army-builder-app.vercel.app"],
   config: {
     initialRouteName: "Factions",
     screens: {

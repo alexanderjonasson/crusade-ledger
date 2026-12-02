@@ -28,7 +28,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Factions">;
 const CONTENT_MAX_WIDTH = 1240;
 const PADDING = 20;
 const GAP = 16;
-const REPO_URL = "https://github.com/alexanderjonasson/warhammer-army-builder";
+const REPO_URL = "https://github.com/alexanderjonasson/crusade-ledger";
 
 function getColumns(width: number) {
   if (width > 1000) return 3;

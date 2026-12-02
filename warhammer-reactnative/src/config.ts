@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5000";
 
 // Where the web app lives, used in share links made from the phone app
-const DEFAULT_APP_URL = "https://warhammer-army-builder-app.vercel.app";
+const DEFAULT_APP_URL = "https://crusade-ledger.vercel.app";
 
 function appUrl(): string {
   // On the web, link to whichever site the user is on (live, preview or local)
