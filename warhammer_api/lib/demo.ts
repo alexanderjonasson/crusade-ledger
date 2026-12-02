@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import type mongoose from "mongoose";
-import { UserModel, type UserRole } from "../models/user";
+import { DEMO_EMAILS, UserModel, type UserRole } from "../models/user";
 import { ArmyModel } from "../models/army";
 import { loadUnits } from "../data/loadUnits";
 import { syncUnits, type SyncResult } from "./syncUnits";
@@ -9,8 +9,8 @@ import { syncUnits, type SyncResult } from "./syncUnits";
 // Two shared accounts anyone can try without registering. They can only be
 // entered through POST /api/auth/demo, never with a password.
 export const DEMO_ACCOUNTS = {
-  user: { email: "demo@warhammer-army-builder.app", displayName: "Demo Commander", role: "user" },
-  admin: { email: "demo-admin@warhammer-army-builder.app", displayName: "Demo Admin", role: "admin" },
+  user: { email: DEMO_EMAILS.user, displayName: "Demo Commander", role: "user" },
+  admin: { email: DEMO_EMAILS.admin, displayName: "Demo Admin", role: "admin" },
 } as const satisfies Record<string, { email: string; displayName: string; role: UserRole }>;
 
 export type DemoAccount = keyof typeof DEMO_ACCOUNTS;

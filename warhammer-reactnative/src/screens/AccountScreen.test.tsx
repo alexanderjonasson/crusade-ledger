@@ -22,6 +22,8 @@ jest.mock("../auth/accountsApi", () => ({
     deleteArmy: jest.fn(),
     shareArmy: jest.fn(),
     unshareArmy: jest.fn(),
+    changePassword: jest.fn(),
+    deleteAccount: jest.fn(),
   },
 }));
 const api = jest.mocked(accountsApi);
@@ -229,5 +231,74 @@ describe("AccountScreen sharing", () => {
 
     expect(api.unshareArmy).toHaveBeenCalledWith("t1", "a1");
     expect(await screen.findByRole("button", { name: "Share Waaagh!" })).toBeOnTheScreen();
+  });
+});
+
+describe("Account settings", () => {
+  async function openSettings(user: User = alice) {
+    await SecureStore.setItemAsync("warhammer-army-builder.token", "t1");
+    api.me.mockResolvedValue({ user });
+    await render(
+      <Providers>
+        <AccountScreen navigation={navigation as never} route={{ key: "Account", name: "Account" }} />
+      </Providers>,
+    );
+    await screen.findByText("Waaagh!");
+    await fireEvent.press(screen.getByRole("button", { name: "Account settings" }));
+  }
+
+  it("changes the password", async () => {
+    api.changePassword.mockResolvedValue(undefined);
+    await openSettings();
+
+    await fireEvent.changeText(screen.getByLabelText("Current password"), "old password");
+    await fireEvent.changeText(screen.getByLabelText("New password"), "a new password");
+    await fireEvent.press(screen.getByRole("button", { name: "Change password" }));
+
+    expect(api.changePassword).toHaveBeenCalledWith("t1", {
+      currentPassword: "old password",
+      newPassword: "a new password",
+    });
+    expect(await screen.findByText("Password changed")).toBeOnTheScreen();
+  });
+
+  it("asks twice and for the password before deleting the account, then logs out", async () => {
+    api.deleteAccount.mockResolvedValue(undefined);
+    await openSettings();
+
+    expect(screen.getByText(/Deletes your account and 1 saved army/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText("Password to confirm"), "my password");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Yes, delete my account" }));
+    expect(api.deleteAccount).toHaveBeenCalledWith("t1", "my password");
+    // Back to the login form
+    expect(await screen.findByText("Welcome back")).toBeOnTheScreen();
+    expect(await SecureStore.getItemAsync("warhammer-army-builder.token")).toBeNull();
+  });
+
+  it("shows the API error and stays logged in when the password is wrong", async () => {
+    api.deleteAccount.mockRejectedValue(
+      new AxiosError("Bad request", "400", undefined, undefined, {
+        status: 400,
+        data: { error: "Wrong password" },
+      } as AxiosResponse),
+    );
+    await openSettings();
+
+    await fireEvent.changeText(screen.getByLabelText("Password to confirm"), "wrong");
+    await fireEvent.press(screen.getByRole("button", { name: "Delete my account" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Yes, delete my account" }));
+
+    expect(await screen.findByText("Wrong password")).toBeOnTheScreen();
+    expect(screen.getByText("Waaagh!")).toBeOnTheScreen();
+  });
+
+  it("explains that the demo account cannot be changed", async () => {
+    await openSettings({ ...alice, isDemo: true });
+
+    expect(screen.getByText(/shared demo account/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Current password")).not.toBeOnTheScreen();
   });
 });

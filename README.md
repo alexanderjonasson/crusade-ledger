@@ -39,6 +39,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - The army and game size are saved on the device and restored on the next visit
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
 - Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo user or demo admin
+- Account settings: change the password, or delete the account together with every saved army (asks for the password and a second confirmation)
 - Share links: turn on a public link for a saved army; anyone can open it without an account, copy the list or load it into their own army builder, and the owner can turn the link off again
 - Admin page: admins can add, edit and delete units from inside the app, with search, validation messages and a confirm step before deleting, plus statistics: users, saved and shared armies, average army size and the most picked units and factions
 - Identical units are grouped in the army list (e.g. "Boyz ×3")
@@ -96,6 +97,8 @@ warhammer_api/           Express API
 | POST   | `/api/auth/login`    |      | Log in; the same error for a wrong password and an unknown email |
 | POST   | `/api/auth/demo`     |      | Log into a shared demo account: `{ "account": "user" }` (default) or `"admin"` |
 | GET    | `/api/auth/me`       | ✓    | The logged-in user                                               |
+| PUT    | `/api/auth/password` | ✓    | Change the password (`currentPassword`, `newPassword`)            |
+| DELETE | `/api/auth/me`       | ✓    | Delete the account and all its armies (`password` to confirm)     |
 | GET    | `/api/armies`        | ✓    | The user's saved armies, newest first                            |
 | POST   | `/api/armies`        | ✓    | Save a new army (`name`, `units`, `pointLimit`)                  |
 | GET    | `/api/armies/:id`    | ✓    | One of the user's armies                                         |
@@ -105,7 +108,7 @@ warhammer_api/           Express API
 | DELETE | `/api/armies/:id/share` | ✓ | Turn the share link off; the old link stops working              |
 | GET    | `/api/shared/:shareId` |    | A shared army, for anyone with the link (no owner email or army id) |
 
-Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed. Share links use a random 128-bit code rather than the army's id, so they can't be guessed either.
+Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed. Changing the password or deleting the account asks for the current password again, and the shared demo accounts can do neither. Share links use a random 128-bit code rather than the army's id, so they can't be guessed either.
 
 ### Admin
 
