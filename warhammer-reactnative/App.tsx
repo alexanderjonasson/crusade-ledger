@@ -5,10 +5,12 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts, Cinzel_700Bold, Cinzel_900Black } from "@expo-google-fonts/cinzel";
 import { ArmyProvider } from "./src/context/ArmyContext";
+import { AuthProvider } from "./src/auth/AuthContext";
 import FactionsScreen from "./src/screens/FactionsScreen";
 import UnitsScreen from "./src/screens/UnitsScreen";
 import UnitDetailsScreen from "./src/screens/UnitDetailsScreen";
 import ArmyScreen from "./src/screens/ArmyScreen";
+import AccountScreen from "./src/screens/AccountScreen";
 import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -26,35 +28,38 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ArmyProvider>
-        <SafeAreaView
-          style={{ flex: 1, backgroundColor: BACKGROUND }}
-          edges={["top", "left", "right"]}>
-          <NavigationContainer
-            documentTitle={{
-              // Browser tab title, e.g. "Tyranids · Army Builder"
-              formatter: (options, route) =>
-                route?.name === "Factions" || !options?.title
-                  ? APP_TITLE
-                  : `${options.title} · Army Builder`,
-            }}>
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="Factions" component={FactionsScreen} />
-              <Stack.Screen
-                name="Units"
-                component={UnitsScreen}
-                options={({ route }) => ({ title: route.params?.faction ?? "All Units" })}
-              />
-              <Stack.Screen
-                name="UnitDetails"
-                component={UnitDetailsScreen}
-                options={({ route }) => ({ title: route.params.name })}
-              />
-              <Stack.Screen name="Army" component={ArmyScreen} options={{ title: "Your Army" }} />
-            </Stack.Navigator>
-          </NavigationContainer>
-        </SafeAreaView>
-      </ArmyProvider>
+      <AuthProvider>
+        <ArmyProvider>
+          <SafeAreaView
+            style={{ flex: 1, backgroundColor: BACKGROUND }}
+            edges={["top", "left", "right"]}>
+            <NavigationContainer
+              documentTitle={{
+                // Browser tab title, e.g. "Tyranids · Army Builder"
+                formatter: (options, route) =>
+                  route?.name === "Factions" || !options?.title
+                    ? APP_TITLE
+                    : `${options.title} · Army Builder`,
+              }}>
+              <Stack.Navigator screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="Factions" component={FactionsScreen} />
+                <Stack.Screen
+                  name="Units"
+                  component={UnitsScreen}
+                  options={({ route }) => ({ title: route.params?.faction ?? "All Units" })}
+                />
+                <Stack.Screen
+                  name="UnitDetails"
+                  component={UnitDetailsScreen}
+                  options={({ route }) => ({ title: route.params.name })}
+                />
+                <Stack.Screen name="Army" component={ArmyScreen} options={{ title: "Your Army" }} />
+                <Stack.Screen name="Account" component={AccountScreen} options={{ title: "My Armies" }} />
+              </Stack.Navigator>
+            </NavigationContainer>
+          </SafeAreaView>
+        </ArmyProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

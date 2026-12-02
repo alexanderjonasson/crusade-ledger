@@ -3,11 +3,21 @@ import cors from "cors";
 import mongoose from "mongoose";
 import { connectDB } from "./db";
 import { UnitModel } from "./models/warhammer";
+import { authRouter } from "./routes/auth";
+import { armiesRouter } from "./routes/armies";
+import { errorHandler } from "./middleware/errors";
 
 const app = express();
 
+// Vercel sits in front of the app, so trust its forwarded client IP
+// (used by the login rate limiter)
+app.set("trust proxy", 1);
+
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
+
+app.use("/api/auth", authRouter);
+app.use("/api/armies", armiesRouter);
 
 app.get("/", (req, res) => {
   res.json({ message: "Warhammer 40k API is running" });
@@ -68,5 +78,11 @@ app.get("/api/factions", async (req, res) => {
     res.status(500).json({ error: "Could not fetch factions" });
   }
 });
+
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+app.use(errorHandler);
 
 export default app;

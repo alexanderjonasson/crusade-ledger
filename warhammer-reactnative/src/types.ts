@@ -40,4 +40,6 @@ export type RootStackParamList = {
     storeUrl?: string;
   };
   Army: undefined;
+  // Log in / register, or the list of saved armies when logged in
+  Account: undefined;
 };

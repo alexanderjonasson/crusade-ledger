@@ -4,12 +4,23 @@ import { POINT_LIMITS, type PointLimit } from "./logic/army";
 
 const STORAGE_KEY = "warhammer-army-builder/army";
 
+// The account army the current army was opened from or saved as, so
+// "Save" can update it instead of creating a copy.
+export type LinkedArmy = { id: string; name: string };
+
 export type SavedArmy = {
   units: ArmyUnit[];
   pointLimit: PointLimit;
+  linked?: LinkedArmy | null;
 };
 
-const EMPTY_ARMY: SavedArmy = { units: [], pointLimit: null };
+const EMPTY_ARMY: SavedArmy = { units: [], pointLimit: null, linked: null };
+
+function isLinkedArmy(value: unknown): value is LinkedArmy {
+  if (typeof value !== "object" || value === null) return false;
+  const linked = value as Record<string, unknown>;
+  return typeof linked.id === "string" && typeof linked.name === "string";
+}
 
 function isArmyUnit(value: unknown): value is ArmyUnit {
   if (typeof value !== "object" || value === null) return false;
@@ -33,7 +44,8 @@ export async function loadArmy(): Promise<SavedArmy> {
     const data = JSON.parse(raw) as Partial<SavedArmy>;
     const units = Array.isArray(data.units) ? data.units.filter(isArmyUnit) : [];
     const pointLimit = POINT_LIMITS.find((limit) => limit === data.pointLimit) ?? null;
-    return { units, pointLimit };
+    const linked = isLinkedArmy(data.linked) ? data.linked : null;
+    return { units, pointLimit, linked };
   } catch {
     return EMPTY_ARMY;
   }

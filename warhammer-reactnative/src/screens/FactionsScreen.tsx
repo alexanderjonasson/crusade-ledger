@@ -15,6 +15,7 @@ import FactionCard from "../components/FactionCard";
 import ScreenBackground from "../components/ScreenBackground";
 import Skeleton from "../components/Skeleton";
 import { useArmy } from "../context/ArmyContext";
+import { useAuth } from "../auth/AuthContext";
 import { API_URL } from "../config";
 import { GOLD, groupByAllegiance } from "../theme/factions";
 import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
@@ -40,6 +41,7 @@ export default function FactionsScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { armyUnits, totalPoints, pointLimit } = useArmy();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
 
   const contentWidth = Math.min(width, CONTENT_MAX_WIDTH) - PADDING * 2;
@@ -162,6 +164,20 @@ export default function FactionsScreen({ navigation }: Props) {
                       pointLimit !== null ? ` / ${pointLimit}` : ""
                     } pts`
                   : "Open the army builder"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
+              onPress={() => navigation.navigate("Account")}
+              accessibilityRole="button">
+              <MaterialCommunityIcons
+                name={user ? "account-circle-outline" : "login"}
+                size={18}
+                color={GOLD}
+              />
+              <Text style={styles.secondaryButtonText}>
+                {user ? `My armies · ${user.displayName}` : "Log in to save armies"}
               </Text>
             </Pressable>
           </View>
@@ -298,6 +314,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
     marginTop: 28,
   },
