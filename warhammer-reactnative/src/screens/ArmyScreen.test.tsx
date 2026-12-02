@@ -48,11 +48,11 @@ describe("ArmyScreen", () => {
     await renderArmy({ units: [boyz], pointLimit: null });
     await screen.findByLabelText("Boyz ×1");
 
-    await fireEvent.press(screen.getByLabelText("Add 1"));
+    await fireEvent.press(screen.getByLabelText("Add one Boyz"));
     expect(screen.getByLabelText("Boyz ×2")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByLabelText("Remove 1"));
-    await fireEvent.press(screen.getByLabelText("Remove 1"));
+    await fireEvent.press(screen.getByLabelText("Remove one Boyz"));
+    await fireEvent.press(screen.getByLabelText("Remove one Boyz"));
     expect(screen.getByText("No units added yet")).toBeOnTheScreen();
   });
 
@@ -66,8 +66,7 @@ describe("ArmyScreen", () => {
     expect(screen.getByText("Nobz: 4 taken, at most 3 allowed")).toBeOnTheScreen();
     expect(screen.getByText("Max 3 per army (Rule of Three)")).toBeOnTheScreen();
 
-    // Remove one Nobz (the second stepper belongs to Nobz)
-    await fireEvent.press(screen.getAllByLabelText("Remove 1")[1]);
+    await fireEvent.press(screen.getByLabelText("Remove one Nobz"));
     expect(screen.getByLabelText("Army status: 1 issue")).toBeOnTheScreen();
     expect(screen.queryByText("Max 3 per army (Rule of Three)")).not.toBeOnTheScreen();
 
@@ -149,7 +148,7 @@ describe("ArmyScreen saving", () => {
     expect(await screen.findByText("Saved to your armies")).toBeOnTheScreen();
     expect(screen.getByText("Waaagh!")).toBeOnTheScreen(); // the army name replaces the subtitle
 
-    await fireEvent.press(screen.getByLabelText("Add 1"));
+    await fireEvent.press(screen.getByLabelText("Add one Boyz"));
     await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
 
     expect(api.updateArmy).toHaveBeenCalledWith("t1", "a1", {

@@ -190,14 +190,16 @@ export default function ArmyScreen({ navigation }: Props) {
                 <View style={[styles.stepper, { borderColor: withAlpha(color, 0.5) }]}>
                   <Pressable
                     onPress={() => removeUnit(item.id)}
-                    accessibilityLabel="Remove 1"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove one ${item.name}`}
                     style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
                     <MaterialCommunityIcons name="minus" size={18} color={color} />
                   </Pressable>
                   <Text style={styles.stepCount}>{count}</Text>
                   <Pressable
                     onPress={() => addUnit(unit)}
-                    accessibilityLabel="Add 1"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add one ${item.name}`}
                     style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
                     <MaterialCommunityIcons name="plus" size={18} color={color} />
                   </Pressable>

@@ -27,6 +27,8 @@ export default function UnitCard({ unit, inArmy, showFaction, onOpen, onAdd, onR
       style={[styles.card, hovered && { borderColor: withAlpha(color, 0.6) }]}>
       <Pressable
         onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${unit.name}, ${unit.role}, ${unit.points} points`}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
         style={({ pressed }) => [styles.info, pressed && styles.pressed]}>
@@ -57,11 +59,15 @@ export default function UnitCard({ unit, inArmy, showFaction, onOpen, onAdd, onR
       <View style={styles.actions}>
         <Pressable
           style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Add ${unit.name} to army`}
           onPress={onAdd}>
           <Text style={styles.addText}>Add to Army</Text>
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${unit.name} from army`}
           onPress={onRemove}>
           <Text style={styles.removeText}>Remove</Text>
         </Pressable>

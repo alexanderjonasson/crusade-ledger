@@ -12,7 +12,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - **API:** Node.js + Express REST API
 - **Database:** MongoDB Atlas via Mongoose
 - **Language:** TypeScript (strict mode) in both the app and the API
-- **Testing:** Jest + React Native Testing Library (app), Vitest + Supertest (API), run on every push with GitHub Actions
+- **Testing:** Jest + React Native Testing Library (app), Vitest + Supertest (API) and Playwright end-to-end tests in a real browser, all run on every push with GitHub Actions
 
 ![Faction overview](docs/factions.png)
 
@@ -190,10 +190,29 @@ cd warhammer-reactnative && npm test   # Jest + React Native Testing Library
 cd warhammer_api && npm test           # Vitest + Supertest
 ```
 
+### End-to-end tests
+
+The [`e2e`](e2e) folder has Playwright tests that click through the real web app in Chromium, the way a user would:
+
+- browsing from the factions to a unit, with search
+- building an army and fixing what the army check finds, and the army surviving a reload
+- registering, saving an army, sharing it and opening the link as a visitor, then deleting the account (after which the link and the login stop working)
+- the demo admin seeing the statistics and adding and deleting a unit, and a normal user not getting the admin page
+
+Playwright starts the API with its own in-memory MongoDB (`npm run e2e-server` in `warhammer_api`) and serves a web build of the app that points at it, so the tests never touch real data.
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npm run build-app   # web build of the app, pointed at the test API
+npm test
+```
+
 - **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions, units, army and account screens rendered against a mocked API: navigation, filtering, searching, adding units, copying the list, logging in and out, restoring a login, saving and opening armies, and the error states.
 - **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file. Account tests cover registration, password hashing, login, forged and expired tokens, the demo account, and that users can never read, change or delete each other's armies.
 
-GitHub Actions runs the type check and the tests for both projects on every push and pull request ([workflow](.github/workflows/ci.yml)).
+GitHub Actions runs the type check and the tests for both projects, and the end-to-end tests, on every push and pull request ([workflow](.github/workflows/ci.yml)).
 
 ---
 

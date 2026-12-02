@@ -11,7 +11,8 @@
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
     "set-role": "tsx scripts/set-role.ts",
-    "reset-demo": "tsx scripts/reset-demo.ts"
+    "reset-demo": "tsx scripts/reset-demo.ts",
+    "e2e-server": "tsx scripts/e2e-server.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
