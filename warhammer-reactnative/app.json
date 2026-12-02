@@ -1,15 +1,18 @@
 {
   "expo": {
     "name": "Crusade Ledger",
-    "slug": "warhammer-reactnative",
+    "slug": "crusade-ledger",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.alexanderjonasson.crusadeledger"
     },
     "android": {
+      "package": "com.alexanderjonasson.crusadeledger",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0f1012",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,6 +36,7 @@
       ],
       "expo-font",
       "expo-secure-store"
-    ]
+    ],
+    "scheme": "crusadeledger"
   }
 }

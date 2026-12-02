@@ -1,0 +1,27 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://warhammer-army-builder-api.vercel.app",
+        "EXPO_PUBLIC_APP_URL": "https://warhammer-army-builder-app.vercel.app"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://warhammer-army-builder-api.vercel.app",
+        "EXPO_PUBLIC_APP_URL": "https://warhammer-army-builder-app.vercel.app"
+      }
+    }
+  }
+}
