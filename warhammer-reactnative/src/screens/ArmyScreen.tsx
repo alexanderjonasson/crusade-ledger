@@ -9,10 +9,12 @@ import FactionEmblem from "../components/FactionEmblem";
 import ScreenBackground from "../components/ScreenBackground";
 import TintedCard from "../components/TintedCard";
 import SaveArmyPanel from "../components/SaveArmyPanel";
+import ArmyCheck from "../components/ArmyCheck";
 import { GOLD, getFactionColor } from "../theme/factions";
 import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
 import { POINT_LIMITS, formatArmyList, groupArmyUnits, isOverLimit } from "../logic/army";
+import { checkArmy, maxCopies } from "../logic/armyRules";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
 
@@ -47,6 +49,7 @@ export default function ArmyScreen({ navigation }: Props) {
   };
 
   const groupedUnits = groupArmyUnits(armyUnits);
+  const report = checkArmy(armyUnits, pointLimit);
   const overLimit = isOverLimit(totalPoints, pointLimit);
   const progress = pointLimit === null ? 0 : Math.min(totalPoints / pointLimit, 1);
   const pointsColor = overLimit ? COLORS.danger : COLORS.heading;
@@ -125,6 +128,8 @@ export default function ArmyScreen({ navigation }: Props) {
           ))}
         </View>
 
+        {armyUnits.length > 0 && <ArmyCheck report={report} />}
+
         <SaveArmyPanel
           onLogin={() => navigation.navigate("Account")}
           onOpenAccount={() => navigation.navigate("Account")}
@@ -158,6 +163,7 @@ export default function ArmyScreen({ navigation }: Props) {
         renderItem={({ item }) => {
           const color = getFactionColor(item.faction);
           const { count, ...unit } = item;
+          const tooMany = count > maxCopies(item.role);
 
           return (
             <TintedCard color={color} style={styles.row}>
@@ -174,6 +180,9 @@ export default function ArmyScreen({ navigation }: Props) {
                 <Text style={styles.rowMeta}>
                   {item.faction} · {item.role}
                 </Text>
+                {tooMany && (
+                  <Text style={styles.rowWarning}>Max {maxCopies(item.role)} per army (Rule of Three)</Text>
+                )}
               </View>
 
               <View style={styles.rowRight}>
@@ -353,6 +362,12 @@ const styles = StyleSheet.create({
   rowCount: {
     fontWeight: "800",
     fontSize: 16,
+  },
+  rowWarning: {
+    color: "#f0b44c",
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 2,
   },
   rowMeta: {
     color: COLORS.muted,

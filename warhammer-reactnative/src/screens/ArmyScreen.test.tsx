@@ -56,6 +56,31 @@ describe("ArmyScreen", () => {
     expect(screen.getByText("No units added yet")).toBeOnTheScreen();
   });
 
+  it("checks the army against the rules and explains what to fix", async () => {
+    const warboss = { id: "3", name: "Warboss", faction: "Orks", role: "HQ", points: 80 };
+    const nobz = { id: "4", name: "Nobz", faction: "Orks", role: "Elite", points: 105 };
+    await renderArmy({ units: [boyz, nobz, nobz, nobz, nobz], pointLimit: null });
+
+    expect(await screen.findByLabelText("Army status: 2 issues")).toBeOnTheScreen();
+    expect(screen.getByText("Add an HQ unit to lead the army as its Warlord")).toBeOnTheScreen();
+    expect(screen.getByText("Nobz: 4 taken, at most 3 allowed")).toBeOnTheScreen();
+    expect(screen.getByText("Max 3 per army (Rule of Three)")).toBeOnTheScreen();
+
+    // Remove one Nobz (the second stepper belongs to Nobz)
+    await fireEvent.press(screen.getAllByLabelText("Remove 1")[1]);
+    expect(screen.getByLabelText("Army status: 1 issue")).toBeOnTheScreen();
+    expect(screen.queryByText("Max 3 per army (Rule of Three)")).not.toBeOnTheScreen();
+
+    await renderArmy({ units: [warboss, boyz], pointLimit: 500 });
+    expect(await screen.findByLabelText("Army status: Battle-ready")).toBeOnTheScreen();
+  });
+
+  it("shows no army check for an empty army", async () => {
+    await renderArmy({ units: [], pointLimit: null });
+    expect(await screen.findByText("No units added yet")).toBeOnTheScreen();
+    expect(screen.queryByText("Army check")).not.toBeOnTheScreen();
+  });
+
   it("warns when the army is over the chosen limit", async () => {
     await renderArmy({ units: [tyrant, tyrant, tyrant], pointLimit: 500 });
 
