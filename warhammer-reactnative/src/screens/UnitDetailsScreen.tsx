@@ -1,10 +1,15 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
+import FactionEmblem from "../components/FactionEmblem";
+import ScreenBackground from "../components/ScreenBackground";
+import TintedCard from "../components/TintedCard";
 import { useArmy } from "../context/ArmyContext";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { getFactionInfo } from "../theme/factions";
+import { HEADING_FONT } from "../theme/fonts";
+import { COLORS, withAlpha } from "../theme/colors";
 import { getStoreUrl } from "../store";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
@@ -15,186 +20,190 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
   const { id, name, faction, role, points, keywords, storeUrl } = route.params;
   const { armyUnits, addUnit } = useArmy();
 
-  const factionInfo = getFactionInfo(faction);
-  const theme = { primary: factionInfo.color };
+  const { color } = getFactionInfo(faction);
   const inArmy = armyUnits.filter((unit) => unit.id === id).length;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.contentBox}>
-        <Text style={[styles.title, { color: theme.primary }]}>{name}</Text>
-
-        <View style={styles.card}>
-          <View style={styles.imageArea}>
-            <View style={[styles.factionEmblem, { borderColor: theme.primary }]}>
-              <MaterialCommunityIcons name={factionInfo.icon} size={72} color={theme.primary} />
-            </View>
+    <View style={styles.container}>
+      <ScreenBackground accent={color} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <View style={styles.contentBox}>
+          <View style={styles.topRow}>
+            <BackButton onPress={() => navigation.goBack()} />
           </View>
 
-          <View style={styles.info}>
-            <Text style={styles.label}>Faction</Text>
-            <Text style={styles.value}>{faction}</Text>
+          <TintedCard color={color} strength={0.2} style={styles.card}>
+            <View style={styles.hero}>
+              <FactionEmblem faction={faction} size={96} />
+              <Text style={[styles.title, { color }]}>{name}</Text>
+              <Text style={styles.faction}>{faction}</Text>
+            </View>
 
-            <View style={styles.divider} />
-
-            <Text style={styles.label}>Role</Text>
-            <Text style={styles.value}>{role}</Text>
-
-            <View style={styles.divider} />
-
-            <Text style={styles.label}>Points</Text>
-            <Text style={[styles.points, { color: theme.primary }]}>
-              {points} pts
-            </Text>
+            <View style={styles.stats}>
+              <View style={[styles.stat, { borderColor: withAlpha(color, 0.35) }]}>
+                <Text style={styles.label}>Role</Text>
+                <Text style={styles.value}>{role}</Text>
+              </View>
+              <View style={[styles.stat, { borderColor: withAlpha(color, 0.35) }]}>
+                <Text style={styles.label}>Points</Text>
+                <Text style={[styles.points, { color }]}>{points} pts</Text>
+              </View>
+            </View>
 
             {keywords.length > 0 && (
-              <>
-                <View style={styles.divider} />
+              <View style={styles.section}>
                 <Text style={styles.label}>Keywords</Text>
                 <View style={styles.keywords}>
                   {keywords.map((keyword) => (
                     <Chip key={keyword} label={keyword} />
                   ))}
                 </View>
-              </>
+              </View>
             )}
 
-            <View style={styles.divider} />
             <Pressable
-              style={({ pressed }) => [styles.storeLink, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [
+                styles.storeLink,
+                { borderColor: withAlpha(color, 0.35) },
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => Linking.openURL(getStoreUrl({ name, storeUrl }))}
               accessibilityRole="link"
               accessibilityHint="Opens the Warhammer store in your browser">
-              <MaterialCommunityIcons name="storefront-outline" size={20} color={theme.primary} />
-              <Text style={[styles.storeText, { color: theme.primary }]}>
-                {storeUrl ? "View in Warhammer Store" : "Find in Warhammer Store"}
-              </Text>
-              <MaterialCommunityIcons name="open-in-new" size={16} color="#9aa0a6" />
+              <MaterialCommunityIcons name="storefront-outline" size={22} color={color} />
+              <View style={styles.storeTextBlock}>
+                <Text style={[styles.storeText, { color }]}>
+                  {storeUrl ? "View in Warhammer Store" : "Find in Warhammer Store"}
+                </Text>
+                <Text style={styles.storeHint}>
+                  Pictures, prices and the full kit on the official store
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="open-in-new" size={18} color={COLORS.faint} />
             </Pressable>
-            <Text style={styles.storeHint}>Pictures, prices and the full kit on the official store</Text>
-          </View>
-        </View>
+          </TintedCard>
 
-        <View style={styles.actions}>
-          <BackButton onPress={() => navigation.goBack()} />
           <Pressable
-            style={[styles.addButton, { backgroundColor: theme.primary }]}
+            style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && { opacity: 0.85 }]}
             onPress={() => addUnit({ id, name, faction, role, points })}>
+            <MaterialCommunityIcons name="plus" size={20} color="#0f1012" />
             <Text style={styles.addButtonText}>
               Add to Army{inArmy > 0 ? ` (${inArmy} in army)` : ""}
             </Text>
           </Pressable>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0b0d10",
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
-    paddingTop: 8,
+    paddingTop: 12,
     paddingBottom: 40,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     alignItems: "center",
   },
   contentBox: {
     width: "100%",
-    maxWidth: 420,
+    maxWidth: 520,
+    gap: 16,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    marginBottom: 16,
-    textAlign: "center",
+  topRow: {
+    flexDirection: "row",
   },
   card: {
-    width: "100%",
-    backgroundColor: "#2a2d31",
-    borderRadius: 16,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
+    padding: 24,
+    gap: 20,
   },
-  imageArea: {
+  hero: {
     alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    gap: 10,
   },
-  info: {
-    padding: 20,
+  title: {
+    fontFamily: HEADING_FONT,
+    fontSize: 30,
+    lineHeight: 38,
+    textAlign: "center",
+    marginTop: 6,
+  },
+  faction: {
+    color: COLORS.muted,
+    fontSize: 15,
+  },
+  stats: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  stat: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    backgroundColor: "rgba(15,16,18,0.4)",
   },
   label: {
-    color: "#9aa0a6",
+    color: COLORS.faint,
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 1,
-    marginBottom: 4,
+    marginBottom: 6,
   },
   value: {
-    color: "#e6e6e6",
+    color: COLORS.text,
     fontSize: 20,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   points: {
     fontSize: 22,
     fontWeight: "800",
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#3a3d42",
-    marginVertical: 14,
-  },
-  storeLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 4,
-  },
-  storeText: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  storeHint: {
-    color: "#9aa0a6",
-    fontSize: 12,
-    marginTop: 4,
-  },
-  factionEmblem: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#1a1b1f",
+  section: {
+    gap: 2,
   },
   keywords: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 4,
   },
-  actions: {
-    marginTop: 16,
+  storeLink: {
     flexDirection: "row",
-    justifyContent: "center",
+    alignItems: "center",
     gap: 12,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    backgroundColor: "rgba(15,16,18,0.4)",
+  },
+  storeTextBlock: {
+    flex: 1,
+  },
+  storeText: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  storeHint: {
+    color: COLORS.faint,
+    fontSize: 12,
+    marginTop: 2,
   },
   addButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
   },
   addButtonText: {
     color: "#0f1012",
     fontWeight: "800",
-    fontSize: 14,
+    fontSize: 16,
   },
 });

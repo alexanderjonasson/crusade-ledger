@@ -117,6 +117,88 @@ const DEFAULT_INFO: FactionInfo = {
   tagline: "Warriors of the 41st millennium.",
 };
 
+// The three great powers of the setting, used to group the faction list
+export type Allegiance = {
+  name: string;
+  description: string;
+  icon: IconName;
+  factions: string[];
+};
+
+export const ALLEGIANCES: Allegiance[] = [
+  {
+    name: "Imperium",
+    description: "The armies of humanity, fighting to hold the Emperor's realm together.",
+    icon: "shield-crown",
+    factions: [
+      "Space Marines",
+      "Adeptus Custodes",
+      "Grey Knights",
+      "Astra Militarum",
+      "Adepta Sororitas",
+      "Adeptus Mechanicus",
+    ],
+  },
+  {
+    name: "Chaos",
+    description: "Traitors and daemons in thrall to the Dark Gods.",
+    icon: "fire-circle",
+    factions: [
+      "Chaos Space Marines",
+      "Death Guard",
+      "Thousand Sons",
+      "World Eaters",
+      "Chaos Daemons",
+    ],
+  },
+  {
+    name: "Xenos",
+    description: "Alien empires, swarms and ancient races with their own claim to the galaxy.",
+    icon: "alien",
+    factions: [
+      "Aeldari",
+      "Drukhari",
+      "Necrons",
+      "Orks",
+      "T'au Empire",
+      "Tyranids",
+      "Leagues of Votann",
+      "Genestealer Cults",
+    ],
+  },
+];
+
+const OTHER: Allegiance = {
+  name: "Other",
+  description: "Factions that are not part of the main three.",
+  icon: "help-circle-outline",
+  factions: [],
+};
+
+// Splits a list of factions into allegiance sections, keeping each
+// allegiance's own order and dropping empty sections.
+export function groupByAllegiance<T extends { name: string }>(
+  factions: T[],
+): { allegiance: Allegiance; factions: T[] }[] {
+  const byName = new Map(factions.map((faction) => [faction.name, faction]));
+  const used = new Set<string>();
+
+  const sections = ALLEGIANCES.map((allegiance) => {
+    const members = allegiance.factions.flatMap((name) => {
+      const faction = byName.get(name);
+      if (!faction) return [];
+      used.add(name);
+      return [faction];
+    });
+    return { allegiance, factions: members };
+  });
+
+  const others = factions.filter((faction) => !used.has(faction.name));
+  sections.push({ allegiance: OTHER, factions: others });
+
+  return sections.filter((section) => section.factions.length > 0);
+}
+
 export function getFactionInfo(faction: string): FactionInfo {
   return FACTIONS[faction] ?? DEFAULT_INFO;
 }

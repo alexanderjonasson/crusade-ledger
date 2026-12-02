@@ -25,8 +25,9 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ## Features
 
-- Start screen with 19 factions, each with its own icon, colour, description and unit count
-- Over 150 units, browsable per faction or all together
+- Start screen with live totals and 19 factions grouped into Imperium, Chaos and Xenos, each with its own icon, colour, description and unit count
+- Around 250 units (12–14 per faction), browsable per faction or all together
+- A consistent dark theme with a Cinzel heading font, faction-coloured cards and a soft background glow in the faction's colour
 - Search by name, faction, role or keyword, and filter with faction and role chips
 - Unit detail screen with the faction's emblem, role, points cost and keywords
 - Every unit links to the official Warhammer store, to its own product page or to a store search for its name, so users can see the real models and prices
