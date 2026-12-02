@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts, Cinzel_700Bold, Cinzel_900Black } from "@expo-google-fonts/cinzel";
@@ -11,11 +11,34 @@ import UnitsScreen from "./src/screens/UnitsScreen";
 import UnitDetailsScreen from "./src/screens/UnitDetailsScreen";
 import ArmyScreen from "./src/screens/ArmyScreen";
 import AccountScreen from "./src/screens/AccountScreen";
+import SharedArmyScreen from "./src/screens/SharedArmyScreen";
 import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BACKGROUND = "#0f1012";
 const APP_TITLE = "Warhammer 40K Army Builder";
+
+// Web addresses. Only the start page and shared armies get their own URL,
+// so a share link opens straight to the army. Every other screen keeps
+// the address at "/", which means a reload always lands somewhere valid.
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ["https://warhammer-army-builder-app.vercel.app"],
+  config: {
+    initialRouteName: "Factions",
+    screens: {
+      Factions: "",
+      SharedArmy: "shared/:shareId",
+    },
+  },
+  getPathFromState(state) {
+    const route = state.routes[state.index ?? state.routes.length - 1];
+    if (route?.name === "SharedArmy") {
+      const { shareId } = route.params as RootStackParamList["SharedArmy"];
+      return `/shared/${encodeURIComponent(shareId)}`;
+    }
+    return "/";
+  },
+};
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ Cinzel_700Bold, Cinzel_900Black });
@@ -34,6 +57,7 @@ export default function App() {
             style={{ flex: 1, backgroundColor: BACKGROUND }}
             edges={["top", "left", "right"]}>
             <NavigationContainer
+              linking={linking}
               documentTitle={{
                 // Browser tab title, e.g. "Tyranids · Army Builder"
                 formatter: (options, route) =>
@@ -55,6 +79,11 @@ export default function App() {
                 />
                 <Stack.Screen name="Army" component={ArmyScreen} options={{ title: "Your Army" }} />
                 <Stack.Screen name="Account" component={AccountScreen} options={{ title: "My Armies" }} />
+              <Stack.Screen
+                name="SharedArmy"
+                component={SharedArmyScreen}
+                options={{ title: "Shared Army" }}
+              />
               </Stack.Navigator>
             </NavigationContainer>
           </SafeAreaView>

@@ -16,6 +16,18 @@ export type SavedArmyRecord = {
   units: ArmyUnit[];
   pointLimit: PointLimit;
   totalPoints: number;
+  // Set when the army has a public share link
+  shareId: string | null;
+  updatedAt: string;
+};
+
+// What anyone with a share link sees
+export type SharedArmyRecord = {
+  name: string;
+  ownerName: string;
+  units: ArmyUnit[];
+  pointLimit: PointLimit;
+  totalPoints: number;
   updatedAt: string;
 };
 
@@ -56,6 +68,13 @@ export const accountsApi = {
   updateArmy: (token: string, id: string, data: ArmyInput) =>
     call<SavedArmyRecord>("put", `/api/armies/${id}`, { token, data }),
   deleteArmy: (token: string, id: string) => call<void>("delete", `/api/armies/${id}`, { token }),
+
+  shareArmy: (token: string, id: string) =>
+    call<{ shareId: string }>("post", `/api/armies/${id}/share`, { token }),
+  unshareArmy: (token: string, id: string) =>
+    call<void>("delete", `/api/armies/${id}/share`, { token }),
+  getSharedArmy: (shareId: string) =>
+    call<SharedArmyRecord>("get", `/api/shared/${encodeURIComponent(shareId)}`),
 };
 
 // A readable message from an API error, e.g. "Wrong email or password"

@@ -5,6 +5,7 @@ import { connectDB } from "./db";
 import { UnitModel } from "./models/warhammer";
 import { authRouter } from "./routes/auth";
 import { armiesRouter } from "./routes/armies";
+import { sharedRouter } from "./routes/shared";
 import { errorHandler } from "./middleware/errors";
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(express.json({ limit: "100kb" }));
 
 app.use("/api/auth", authRouter);
 app.use("/api/armies", armiesRouter);
+app.use("/api/shared", sharedRouter);
 
 app.get("/", (req, res) => {
   res.json({ message: "Warhammer 40k API is running" });

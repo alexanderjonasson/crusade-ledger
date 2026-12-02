@@ -17,6 +17,8 @@ export interface Army {
   name: string;
   units: ArmyUnit[];
   pointLimit: number | null;
+  // Random code for the public share link; absent when not shared
+  shareId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,8 @@ const armySchema = new mongoose.Schema<Army>(
     name: { type: String, required: true, trim: true, maxlength: 60 },
     units: { type: [armyUnitSchema], default: [] },
     pointLimit: { type: Number, enum: [...POINT_LIMITS, null], default: null },
+    // sparse: only shared armies have a shareId, and each one is unique
+    shareId: { type: String, unique: true, sparse: true },
   },
   { timestamps: true, versionKey: false },
 );
@@ -49,6 +53,7 @@ export function publicArmy(army: {
   name: string;
   units: ArmyUnit[];
   pointLimit: number | null;
+  shareId?: string | null;
   updatedAt: Date;
 }) {
   const totalPoints = army.units.reduce((sum, unit) => sum + unit.points, 0);
@@ -58,6 +63,16 @@ export function publicArmy(army: {
     units: army.units.map(({ id, name, faction, role, points }) => ({ id, name, faction, role, points })),
     pointLimit: army.pointLimit,
     totalPoints,
+    shareId: army.shareId ?? null,
     updatedAt: army.updatedAt,
   };
+}
+
+// What anyone with the share link sees: no owner id or email
+export function sharedArmyView(
+  army: Parameters<typeof publicArmy>[0],
+  ownerName: string,
+) {
+  const { id: _id, shareId: _shareId, ...rest } = publicArmy(army);
+  return { ...rest, ownerName };
 }

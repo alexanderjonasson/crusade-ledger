@@ -233,3 +233,80 @@ describe("/api/armies", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("sharing armies", () => {
+  async function aliceWithArmy() {
+    const token = await register(alice);
+    const { body: army } = await request(app).post("/api/armies").set(auth(token)).send(sampleArmy);
+    return { token, army };
+  }
+
+  it("creates a share link that anyone can open without logging in", async () => {
+    const { token, army } = await aliceWithArmy();
+
+    const shared = await request(app).post(`/api/armies/${army.id}/share`).set(auth(token));
+    expect(shared.status).toBe(200);
+    expect(shared.body.shareId).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+
+    const publicView = await request(app).get(`/api/shared/${shared.body.shareId}`);
+    expect(publicView.status).toBe(200);
+    expect(publicView.body).toMatchObject({
+      name: "Waaagh!",
+      ownerName: "Alice",
+      pointLimit: 500,
+      totalPoints: 250,
+    });
+    expect(publicView.body.units).toHaveLength(3);
+  });
+
+  it("does not reveal the owner's account or the army's id", async () => {
+    const { token, army } = await aliceWithArmy();
+    const { body } = await request(app).post(`/api/armies/${army.id}/share`).set(auth(token));
+
+    const publicView = await request(app).get(`/api/shared/${body.shareId}`);
+    const json = JSON.stringify(publicView.body);
+
+    expect(json).not.toContain("alice@example.com");
+    expect(json).not.toContain(army.id);
+    expect(publicView.body).not.toHaveProperty("owner");
+  });
+
+  it("returns the same link when sharing again, and shows it in the user's list", async () => {
+    const { token, army } = await aliceWithArmy();
+    const first = await request(app).post(`/api/armies/${army.id}/share`).set(auth(token));
+    const second = await request(app).post(`/api/armies/${army.id}/share`).set(auth(token));
+
+    expect(second.body.shareId).toBe(first.body.shareId);
+    const list = await request(app).get("/api/armies").set(auth(token));
+    expect(list.body[0].shareId).toBe(first.body.shareId);
+  });
+
+  it("stops the old link working when sharing is turned off", async () => {
+    const { token, army } = await aliceWithArmy();
+    const { body } = await request(app).post(`/api/armies/${army.id}/share`).set(auth(token));
+
+    const stopped = await request(app).delete(`/api/armies/${army.id}/share`).set(auth(token));
+    expect(stopped.status).toBe(204);
+
+    const publicView = await request(app).get(`/api/shared/${body.shareId}`);
+    expect(publicView.status).toBe(404);
+  });
+
+  it("only lets the owner share or unshare an army", async () => {
+    const { army } = await aliceWithArmy();
+    const bobToken = await register(bob);
+
+    const share = await request(app).post(`/api/armies/${army.id}/share`).set(auth(bobToken));
+    const unshare = await request(app).delete(`/api/armies/${army.id}/share`).set(auth(bobToken));
+    const anonymous = await request(app).post(`/api/armies/${army.id}/share`);
+
+    expect([share.status, unshare.status, anonymous.status]).toEqual([404, 404, 401]);
+  });
+
+  it("answers 404 for unknown and malformed share ids", async () => {
+    for (const id of ["doesNotExist12345678", "short", "has spaces in it!!"]) {
+      const res = await request(app).get(`/api/shared/${encodeURIComponent(id)}`);
+      expect(res.status).toBe(404);
+    }
+  });
+});

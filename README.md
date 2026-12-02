@@ -36,6 +36,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - The army and game size are saved on the device and restored on the next visit
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
 - Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo account
+- Share links: turn on a public link for a saved army; anyone can open it without an account, copy the list or load it into their own army builder, and the owner can turn the link off again
 - Identical units are grouped in the army list (e.g. "Boyz ×3")
 - Responsive layout from phone to wide desktop
 - Skeleton placeholders while data loads, and error states with a retry button
@@ -45,7 +46,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ```
 warhammer-reactnative/   Expo app
-  src/screens/           Factions, Units, UnitDetails, Army and Account screens
+  src/screens/           Factions, Units, UnitDetails, Army, Account and SharedArmy screens
   src/auth/              AuthContext, API calls for accounts and armies, token storage
   src/context/           ArmyContext: global army state (React Context)
   src/logic/             Pure army logic: points, grouping, limits, filtering
@@ -92,8 +93,11 @@ warhammer_api/           Express API
 | GET    | `/api/armies/:id`    | ✓    | One of the user's armies                                         |
 | PUT    | `/api/armies/:id`    | ✓    | Update one of the user's armies                                  |
 | DELETE | `/api/armies/:id`    | ✓    | Delete one of the user's armies                                  |
+| POST   | `/api/armies/:id/share` | ✓ | Turn on the public share link; returns the same `shareId` if already shared |
+| DELETE | `/api/armies/:id/share` | ✓ | Turn the share link off; the old link stops working              |
+| GET    | `/api/shared/:shareId` |    | A shared army, for anyone with the link (no owner email or army id) |
 
-Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed.
+Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed. Share links use a random 128-bit code rather than the army's id, so they can't be guessed either.
 
 ## Unit data
 

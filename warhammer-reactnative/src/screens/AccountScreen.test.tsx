@@ -2,6 +2,7 @@ import React from "react";
 import { AxiosError, type AxiosResponse } from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import * as Clipboard from "expo-clipboard";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import AccountScreen from "./AccountScreen";
 import { Providers } from "../test-utils";
@@ -19,6 +20,8 @@ jest.mock("../auth/accountsApi", () => ({
     createArmy: jest.fn(),
     updateArmy: jest.fn(),
     deleteArmy: jest.fn(),
+    shareArmy: jest.fn(),
+    unshareArmy: jest.fn(),
   },
 }));
 const api = jest.mocked(accountsApi);
@@ -29,6 +32,7 @@ const waaagh: SavedArmyRecord = {
   name: "Waaagh!",
   pointLimit: 500,
   totalPoints: 170,
+  shareId: null,
   updatedAt: "2026-12-01T10:00:00.000Z",
   units: [
     { id: "b", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
@@ -179,5 +183,40 @@ describe("AccountScreen when logged in", () => {
     await waitFor(async () =>
       expect(await SecureStore.getItemAsync("warhammer-army-builder.token")).toBeNull(),
     );
+  });
+});
+
+describe("AccountScreen sharing", () => {
+  async function renderLoggedIn() {
+    await SecureStore.setItemAsync("warhammer-army-builder.token", "t1");
+    api.me.mockResolvedValue({ user: alice });
+    await renderAccount();
+    await screen.findByText("Waaagh!");
+  }
+
+  it("creates a share link and copies it", async () => {
+    api.shareArmy.mockResolvedValue({ shareId: "abc123def456ghi7" });
+    const setString = jest.spyOn(Clipboard, "setStringAsync").mockResolvedValue(true);
+    await renderLoggedIn();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Share Waaagh!" }));
+
+    expect(api.shareArmy).toHaveBeenCalledWith("t1", "a1");
+    expect(setString).toHaveBeenCalledWith(
+      "https://warhammer-army-builder-app.vercel.app/shared/abc123def456ghi7",
+    );
+    expect(await screen.findByText("Link copied!")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Stop sharing Waaagh!" })).toBeOnTheScreen();
+  });
+
+  it("stops sharing an army that has a link", async () => {
+    api.listArmies.mockResolvedValue([{ ...waaagh, shareId: "abc123def456ghi7" }]);
+    api.unshareArmy.mockResolvedValue(undefined);
+    await renderLoggedIn();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Stop sharing Waaagh!" }));
+
+    expect(api.unshareArmy).toHaveBeenCalledWith("t1", "a1");
+    expect(await screen.findByRole("button", { name: "Share Waaagh!" })).toBeOnTheScreen();
   });
 });

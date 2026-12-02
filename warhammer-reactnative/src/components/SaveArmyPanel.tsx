@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import axios from "axios";
+import * as Clipboard from "expo-clipboard";
+import { shareUrl } from "../config";
 import { useAuth } from "../auth/AuthContext";
 import { accountsApi, errorMessage, isUnauthorized } from "../auth/accountsApi";
 import { useArmy } from "../context/ArmyContext";
@@ -23,6 +25,13 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    if (!linkCopied) return;
+    const timer = setTimeout(() => setLinkCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [linkCopied]);
 
   // Show "Saved" for a moment after saving
   useEffect(() => {
@@ -69,6 +78,19 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Turns on the saved army's share link and copies it
+  const share = async () => {
+    if (!linkedArmy) return;
+    setError(null);
+    try {
+      const { shareId } = await accountsApi.shareArmy(token, linkedArmy.id);
+      await Clipboard.setStringAsync(shareUrl(shareId));
+      setLinkCopied(true);
+    } catch (err) {
+      setError(errorMessage(err, "Could not create a share link"));
     }
   };
 
@@ -131,6 +153,20 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
               <Text style={styles.solidText}>{linkedArmy ? "Save changes" : "Save to my armies"}</Text>
             )}
           </Pressable>
+          {linkedArmy && (
+            <Pressable
+              onPress={share}
+              accessibilityRole="button"
+              accessibilityLabel="Share link"
+              style={[styles.outlineButton, styles.iconButton]}>
+              <MaterialCommunityIcons
+                name={linkCopied ? "check" : "share-variant"}
+                size={15}
+                color={GOLD}
+              />
+              <Text style={styles.outlineText}>{linkCopied ? "Link copied!" : "Share link"}</Text>
+            </Pressable>
+          )}
           <Pressable onPress={onOpenAccount} accessibilityRole="button" style={styles.outlineButton}>
             <Text style={styles.outlineText}>My armies</Text>
           </Pressable>
@@ -186,6 +222,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   outlineText: { color: GOLD, fontWeight: "700", fontSize: 14 },
+  iconButton: { flexDirection: "row", alignItems: "center", gap: 6 },
   disabled: { opacity: 0.5 },
   error: { color: COLORS.danger, fontWeight: "700", fontSize: 13 },
 });
