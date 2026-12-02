@@ -23,6 +23,8 @@ type ArmyContextValue = {
   setLinkedArmy: (linked: LinkedArmy | null) => void;
   // Replaces the current army with one opened from the account
   openArmy: (army: { id: string; name: string; units: ArmyUnit[]; pointLimit: PointLimit }) => void;
+  // Replaces the current army with a copy that is not linked to any saved army
+  replaceArmy: (units: ArmyUnit[], pointLimit: PointLimit) => void;
   // False until the saved army has been read from storage
   loaded: boolean;
 };
@@ -79,6 +81,12 @@ export function ArmyProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const replaceArmy = useCallback((units: ArmyUnit[], limit: PointLimit) => {
+    setArmyUnits(units);
+    setPointLimit(limit);
+    setLinkedArmy(null);
+  }, []);
+
   const totalPoints = useMemo(() => getTotalPoints(armyUnits), [armyUnits]);
 
   const value = useMemo(
@@ -93,9 +101,10 @@ export function ArmyProvider({ children }: { children: React.ReactNode }) {
       linkedArmy,
       setLinkedArmy,
       openArmy,
+      replaceArmy,
       loaded,
     }),
-    [armyUnits, addUnit, removeUnit, clearArmy, totalPoints, pointLimit, linkedArmy, openArmy, loaded],
+    [armyUnits, addUnit, removeUnit, clearArmy, totalPoints, pointLimit, linkedArmy, openArmy, replaceArmy, loaded],
   );
 
   return <ArmyContext.Provider value={value}>{children}</ArmyContext.Provider>;

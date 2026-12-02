@@ -42,4 +42,6 @@ export type RootStackParamList = {
   Army: undefined;
   // Log in / register, or the list of saved armies when logged in
   Account: undefined;
+  // Read-only view of an army someone shared, opened from a link
+  SharedArmy: { shareId: string };
 };

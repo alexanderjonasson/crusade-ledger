@@ -1,5 +1,6 @@
 {
   "framework": null,
   "buildCommand": "npx expo export --platform web",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/shared/(.*)", "destination": "/index.html" }]
 }

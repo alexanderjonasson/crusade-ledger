@@ -105,10 +105,10 @@ describe("ArmyScreen saving", () => {
   it("saves a new army with a name, then updates the same army", async () => {
     await logIn();
     api.createArmy.mockResolvedValue({
-      id: "a1", name: "Waaagh!", units: [boyz, boyz], pointLimit: 500, totalPoints: 170, updatedAt: "",
+      id: "a1", name: "Waaagh!", units: [boyz, boyz], pointLimit: 500, totalPoints: 170, shareId: null, updatedAt: "",
     });
     api.updateArmy.mockResolvedValue({
-      id: "a1", name: "Waaagh!", units: [boyz, boyz, boyz], pointLimit: 500, totalPoints: 255, updatedAt: "",
+      id: "a1", name: "Waaagh!", units: [boyz, boyz, boyz], pointLimit: 500, totalPoints: 255, shareId: null, updatedAt: "",
     });
     await renderArmy({ units: [boyz, boyz], pointLimit: 500 });
 

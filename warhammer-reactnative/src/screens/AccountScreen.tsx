@@ -8,6 +8,8 @@ import TintedCard from "../components/TintedCard";
 import { useAuth } from "../auth/AuthContext";
 import { accountsApi, errorMessage, type SavedArmyRecord } from "../auth/accountsApi";
 import { useArmy } from "../context/ArmyContext";
+import * as Clipboard from "expo-clipboard";
+import { shareUrl } from "../config";
 import { GOLD } from "../theme/factions";
 import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
@@ -183,6 +185,42 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
   const [armies, setArmies] = useState<SavedArmyRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  // The army whose share link was just copied, to show "Link copied!"
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = setTimeout(() => setCopiedId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [copiedId]);
+
+  const setShareId = (id: string, shareId: string | null) =>
+    setArmies((prev) => prev?.map((army) => (army.id === id ? { ...army, shareId } : army)) ?? null);
+
+  // Turns sharing on (if needed) and copies the link
+  const share = async (id: string) => {
+    if (!token) return;
+    setError(null);
+    try {
+      const { shareId } = await accountsApi.shareArmy(token, id);
+      setShareId(id, shareId);
+      await Clipboard.setStringAsync(shareUrl(shareId));
+      setCopiedId(id);
+    } catch (err) {
+      setError(errorMessage(err, "Could not create a share link"));
+    }
+  };
+
+  const stopSharing = async (id: string) => {
+    if (!token) return;
+    setError(null);
+    try {
+      await accountsApi.unshareArmy(token, id);
+      setShareId(id, null);
+    } catch (err) {
+      setError(errorMessage(err, "Could not stop sharing"));
+    }
+  };
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -272,6 +310,31 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
                 {army.pointLimit !== null ? ` / ${army.pointLimit}` : ""} pts · {army.units.length} units
               </Text>
               <Text style={styles.armyDate}>Updated {new Date(army.updatedAt).toLocaleDateString()}</Text>
+              <View style={styles.shareRow}>
+                <Pressable
+                  onPress={() => share(army.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={army.shareId ? `Copy link to ${army.name}` : `Share ${army.name}`}
+                  style={({ pressed }) => [styles.shareButton, pressed && styles.pressed]}>
+                  <MaterialCommunityIcons
+                    name={copiedId === army.id ? "check" : army.shareId ? "link-variant" : "share-variant"}
+                    size={15}
+                    color={GOLD}
+                  />
+                  <Text style={styles.shareText}>
+                    {copiedId === army.id ? "Link copied!" : army.shareId ? "Copy link" : "Share link"}
+                  </Text>
+                </Pressable>
+                {army.shareId && (
+                  <Pressable
+                    onPress={() => stopSharing(army.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Stop sharing ${army.name}`}
+                    style={({ pressed }) => [styles.stopShareButton, pressed && styles.pressed]}>
+                    <Text style={styles.stopShareText}>Stop sharing</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
             <View style={styles.armyActions}>
               <Pressable
@@ -391,6 +454,26 @@ const styles = StyleSheet.create({
   armyMeta: { color: COLORS.muted, fontSize: 14 },
   armyDate: { color: COLORS.faint, fontSize: 12 },
   armyActions: { gap: 8 },
+  shareRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  shareButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.4),
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  shareText: { color: GOLD, fontWeight: "700", fontSize: 13 },
+  stopShareButton: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  stopShareText: { color: COLORS.muted, fontWeight: "700", fontSize: 13 },
   openButton: { backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8, alignItems: "center" },
   openText: { color: "#0f1012", fontWeight: "800" },
   deleteButton: {
