@@ -115,13 +115,24 @@ describe("AccountScreen when logged out", () => {
     expect(await screen.findByText("My Armies")).toBeOnTheScreen();
   });
 
-  it("logs into the demo account with one press", async () => {
+  it("logs into the demo user with one press", async () => {
     api.demo.mockResolvedValue({ token: "demo", user: { ...alice, displayName: "Demo Commander" } });
     await renderAccount();
 
-    await fireEvent.press(screen.getByText("Try the demo account"));
+    await fireEvent.press(screen.getByRole("button", { name: "Try as demo user" }));
 
+    expect(api.demo).toHaveBeenCalledWith("user");
     expect(await screen.findByText("Demo Commander")).toBeOnTheScreen();
+  });
+
+  it("logs into the demo admin with one press", async () => {
+    api.demo.mockResolvedValue({ token: "demo", user: { ...alice, displayName: "Demo Admin", role: "admin" } });
+    await renderAccount();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Try as demo admin" }));
+
+    expect(api.demo).toHaveBeenCalledWith("admin");
+    expect(await screen.findByText("Demo Admin")).toBeOnTheScreen();
   });
 });
 

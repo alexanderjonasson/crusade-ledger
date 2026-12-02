@@ -64,12 +64,28 @@ async function call<T>(
   return res.data;
 }
 
+export type DemoAccount = "user" | "admin";
+
+// Totals for the admin page; counts and unit names only, nothing about users
+export type AdminStats = {
+  users: number;
+  newUsersThisWeek: number;
+  armies: number;
+  sharedArmies: number;
+  units: number;
+  factions: number;
+  averageArmyPoints: number;
+  largestArmyPoints: number;
+  topUnits: { name: string; faction: string; count: number }[];
+  topFactions: { name: string; count: number }[];
+};
+
 export const accountsApi = {
   register: (data: { email: string; password: string; displayName: string }) =>
     call<AuthResponse>("post", "/api/auth/register", { data }),
   login: (data: { email: string; password: string }) =>
     call<AuthResponse>("post", "/api/auth/login", { data }),
-  demo: () => call<AuthResponse>("post", "/api/auth/demo"),
+  demo: (account: DemoAccount = "user") => call<AuthResponse>("post", "/api/auth/demo", { data: { account } }),
   me: (token: string) => call<{ user: User }>("get", "/api/auth/me", { token }),
 
   listArmies: (token: string) => call<SavedArmyRecord[]>("get", "/api/armies", { token }),
@@ -88,6 +104,7 @@ export const accountsApi = {
   updateUnit: (token: string, id: string, data: UnitInput) =>
     call<Unit>("put", `/api/units/${id}`, { token, data }),
   deleteUnit: (token: string, id: string) => call<void>("delete", `/api/units/${id}`, { token }),
+  adminStats: (token: string) => call<AdminStats>("get", "/api/admin/stats", { token }),
 
   getSharedArmy: (shareId: string) =>
     call<SharedArmyRecord>("get", `/api/shared/${encodeURIComponent(shareId)}`),
