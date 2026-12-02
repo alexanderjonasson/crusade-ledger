@@ -1,4 +1,6 @@
-# Warhammer 40K Army Builder
+# Crusade Ledger
+
+**A Warhammer 40K army builder.**
 
 [![CI](https://github.com/alexanderjonasson/warhammer-army-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/alexanderjonasson/warhammer-army-builder/actions/workflows/ci.yml)
 
