@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -103,6 +104,41 @@ armiesRouter.delete(
       return;
     }
     await army.deleteOne();
+    res.status(204).end();
+  }),
+);
+
+// Turns on the public share link. Calling it again returns the same link.
+armiesRouter.post(
+  "/:id/share",
+  asyncHandler(async (req, res) => {
+    await connectDB();
+    const army = await findOwnArmy(req.params.id, req.auth!.sub);
+    if (!army) {
+      res.status(404).json({ error: "Army not found" });
+      return;
+    }
+    if (!army.shareId) {
+      // 16 random bytes: far too many combinations to guess other links
+      army.shareId = crypto.randomBytes(16).toString("base64url");
+      await army.save();
+    }
+    res.json({ shareId: army.shareId });
+  }),
+);
+
+// Turns the share link off; the old link stops working
+armiesRouter.delete(
+  "/:id/share",
+  asyncHandler(async (req, res) => {
+    await connectDB();
+    const army = await findOwnArmy(req.params.id, req.auth!.sub);
+    if (!army) {
+      res.status(404).json({ error: "Army not found" });
+      return;
+    }
+    army.shareId = undefined;
+    await army.save();
     res.status(204).end();
   }),
 );
