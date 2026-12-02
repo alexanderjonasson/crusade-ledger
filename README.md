@@ -35,9 +35,9 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
 - The army and game size are saved on the device and restored on the next visit
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
-- Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo account
+- Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo user or demo admin
 - Share links: turn on a public link for a saved army; anyone can open it without an account, copy the list or load it into their own army builder, and the owner can turn the link off again
-- Admin page: admins can add, edit and delete units from inside the app, with search, validation messages and a confirm step before deleting
+- Admin page: admins can add, edit and delete units from inside the app, with search, validation messages and a confirm step before deleting, plus statistics: users, saved and shared armies, average army size and the most picked units and factions
 - Identical units are grouped in the army list (e.g. "Boyz ×3")
 - Responsive layout from phone to wide desktop
 - Skeleton placeholders while data loads, and error states with a retry button
@@ -62,11 +62,13 @@ warhammer_api/           Express API
   data/loadUnits.ts      Reads and validates units.json
   scripts/seed.ts        Uploads units.json to MongoDB
   scripts/set-role.ts    Makes an account an admin (or a normal user again)
+  scripts/reset-demo.ts  Runs the nightly demo reset by hand
   models/                Mongoose schemas: Unit, User and Army
   routes/                Auth, army, share and admin unit routes (with integration tests)
   middleware/            requireAuth / requireAdmin and the JSON error handler
   lib/tokens.ts          Signs and verifies JWT login tokens
   lib/userRoles.ts       Changes an account's role
+  lib/demo.ts            The demo accounts and the nightly demo reset
   api/index.ts           Vercel serverless entry point
   app.ts                 Express app and routes
   db.ts                  Shared MongoDB connection
@@ -89,7 +91,7 @@ warhammer_api/           Express API
 | ------ | -------------------- | ---- | ---------------------------------------------------------------- |
 | POST   | `/api/auth/register` |      | Create an account; returns a token and the user                  |
 | POST   | `/api/auth/login`    |      | Log in; the same error for a wrong password and an unknown email |
-| POST   | `/api/auth/demo`     |      | Log into the shared demo account (created with a sample army)    |
+| POST   | `/api/auth/demo`     |      | Log into a shared demo account: `{ "account": "user" }` (default) or `"admin"` |
 | GET    | `/api/auth/me`       | ✓    | The logged-in user                                               |
 | GET    | `/api/armies`        | ✓    | The user's saved armies, newest first                            |
 | POST   | `/api/armies`        | ✓    | Save a new army (`name`, `units`, `pointLimit`)                  |
@@ -109,6 +111,7 @@ Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are 
 | POST   | `/api/units`     | admin | Add a unit (`409` if the faction already has that name) |
 | PUT    | `/api/units/:id` | admin | Change a unit                                        |
 | DELETE | `/api/units/:id` | admin | Delete a unit                                        |
+| GET    | `/api/admin/stats` | admin | Totals and the most picked units and factions (no user details) |
 
 Normal users get `403`. The admin check reads the role from the database on every request instead of trusting the token, so taking the role away works at once. There is no way to become an admin through the API; an admin is made from the command line:
 
@@ -118,6 +121,15 @@ npm run set-role -- you@example.com admin   # or "user" to take it away again
 ```
 
 The account must already exist (register in the app first). The admin page then shows up on the start screen.
+
+### Demo admin and the nightly reset
+
+So that anyone can try the admin page, the login screen has a **Demo admin** button next to **Demo user**. Since anyone can change units that way, the demo is put back every night: Vercel Cron calls `GET /api/cron/reset-demo` at 03:00 UTC (see `vercel.json`), which makes the units match `units.json` again and gives the demo accounts only their sample army back. Real users' armies are not touched. The route only answers requests carrying the `CRON_SECRET` environment variable, which Vercel sends automatically. To run the reset by hand:
+
+```bash
+cd warhammer_api
+npm run reset-demo
+```
 
 ## Unit data
 
@@ -133,7 +145,7 @@ A unit can have an optional `storeUrl` with a direct link to its product page; w
 
 The seed script validates the whole file first (known roles, whole-number points, no duplicates, store links only to www.warhammer.com) and only then writes to the database. Units are matched on faction + name, so it is safe to run as often as you like. The same validation runs in the test suite, so CI fails if the file contains a broken unit.
 
-Changes made on the admin page go straight into the database. `units.json` and the seed script are still the way to add many units at once; note that seeding overwrites a unit with the same faction + name, and `--prune` removes units added on the admin page.
+Changes made on the admin page go straight into the database, but only until the nightly reset. To add units for good, add them to `units.json` and run the seed script.
 
 Points values are approximate and for demonstration only; they are not official and may not match the current rules.
 
@@ -145,7 +157,7 @@ Requirements: Node.js 18 or later, and a MongoDB Atlas cluster (the free tier is
 
 ```bash
 cd warhammer_api
-cp .env.example .env    # then fill in MONGO_URI and JWT_SECRET
+cp .env.example .env    # then fill in MONGO_URI and JWT_SECRET (CRON_SECRET is only needed on Vercel)
 npm install
 npm run dev
 ```
