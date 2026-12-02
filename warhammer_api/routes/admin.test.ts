@@ -111,6 +111,21 @@ describe("changing units", () => {
     ]);
   });
 
+  it("treats an empty store link as no link, and rejects links that are not URLs", async () => {
+    const token = await registerAs("admin");
+
+    const empty = await request(app).post("/api/units").set(auth(token)).send({ ...newUnit, storeUrl: "" });
+    const garbage = await request(app)
+      .post("/api/units")
+      .set(auth(token))
+      .send({ ...newUnit, name: "Other", storeUrl: "not a link" });
+
+    expect(empty.status).toBe(201);
+    expect(empty.body.storeUrl).toBeUndefined();
+    expect(garbage.status).toBe(400);
+    expect(garbage.body.details[0].field).toBe("storeUrl");
+  });
+
   it("refuses a second unit with the same name in a faction", async () => {
     const token = await registerAs("admin");
     await request(app).post("/api/units").set(auth(token)).send(newUnit);

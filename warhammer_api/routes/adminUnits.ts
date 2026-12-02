@@ -12,11 +12,20 @@ const unitSchema = z.object({
   role: z.enum(ROLES, "Choose a role"),
   points: z.number().int("Points must be a whole number").min(0).max(10000),
   keywords: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  // An empty link means "no link". The literal is tried first, and the host check
+  // must not throw, because Zod still runs refinements after the URL check fails.
   storeUrl: z
-    .url("Enter a full link, starting with https://")
-    .refine((value) => new URL(value).hostname === "www.warhammer.com", "Only links to www.warhammer.com")
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+    .literal("")
+    .transform(() => undefined)
+    .or(
+      z
+        .url("Enter a full link, starting with https://")
+        .refine(
+          (value) => URL.canParse(value) && new URL(value).hostname === "www.warhammer.com",
+          "Only links to www.warhammer.com",
+        ),
+    )
+    .optional(),
 });
 
 // Only admins may change units; anyone may still read them (see app.ts)
