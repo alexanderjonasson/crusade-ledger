@@ -5,7 +5,6 @@ import {
   TextInput,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
   Pressable,
   useWindowDimensions,
 } from "react-native";
@@ -20,6 +19,7 @@ import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import FactionEmblem from "../components/FactionEmblem";
 import ScreenBackground from "../components/ScreenBackground";
+import Skeleton from "../components/Skeleton";
 import TintedCard from "../components/TintedCard";
 import UnitCard from "../components/UnitCard";
 import { EMPTY_FILTER, filterUnits, uniqueValues, type UnitFilter } from "../logic/army";
@@ -82,11 +82,29 @@ export default function UnitsScreen({ navigation, route }: Props) {
   const accent = faction ? getFactionColor(faction) : GOLD;
 
   if (loading) {
+    // Placeholders in the shape of the page while the units load
     return (
-      <View style={styles.center}>
+      <View
+        style={styles.container}
+        accessible
+        accessibilityLabel="Loading units..."
+        accessibilityRole="progressbar">
         <ScreenBackground accent={accent} />
-        <ActivityIndicator size="large" color={accent} />
-        <Text style={[styles.loadingText, { color: accent }]}>Loading units...</Text>
+        <View style={styles.listContent}>
+          <View style={styles.header}>
+            <Skeleton height={180} radius={16} />
+            <Skeleton height={72} radius={16} />
+            <Skeleton height={46} radius={10} />
+            <Skeleton width="55%" height={34} radius={999} />
+          </View>
+          <View style={styles.skeletonGrid}>
+            {Array.from({ length: numColumns * 2 }, (_, i) => (
+              <View key={i} style={{ width: `${100 / numColumns - 2}%` }}>
+                <Skeleton height={170} radius={16} />
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
     );
   }
@@ -317,6 +335,12 @@ const styles = StyleSheet.create({
   row: {
     gap: GAP,
   },
+  skeletonGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: GAP,
+  },
   cell: {
     flex: 1,
     marginBottom: GAP,
@@ -325,10 +349,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 15,
   },
   errorText: {
     color: "#e6e6e6",

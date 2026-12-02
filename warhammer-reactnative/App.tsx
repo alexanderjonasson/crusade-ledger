@@ -13,6 +13,7 @@ import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BACKGROUND = "#0f1012";
+const APP_TITLE = "Warhammer 40K Army Builder";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ Cinzel_700Bold, Cinzel_900Black });
@@ -29,12 +30,27 @@ export default function App() {
         <SafeAreaView
           style={{ flex: 1, backgroundColor: BACKGROUND }}
           edges={["top", "left", "right"]}>
-          <NavigationContainer>
+          <NavigationContainer
+            documentTitle={{
+              // Browser tab title, e.g. "Tyranids · Army Builder"
+              formatter: (options, route) =>
+                route?.name === "Factions" || !options?.title
+                  ? APP_TITLE
+                  : `${options.title} · Army Builder`,
+            }}>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
               <Stack.Screen name="Factions" component={FactionsScreen} />
-              <Stack.Screen name="Units" component={UnitsScreen} />
-              <Stack.Screen name="UnitDetails" component={UnitDetailsScreen} />
-              <Stack.Screen name="Army" component={ArmyScreen} />
+              <Stack.Screen
+                name="Units"
+                component={UnitsScreen}
+                options={({ route }) => ({ title: route.params?.faction ?? "All Units" })}
+              />
+              <Stack.Screen
+                name="UnitDetails"
+                component={UnitDetailsScreen}
+                options={({ route }) => ({ title: route.params.name })}
+              />
+              <Stack.Screen name="Army" component={ArmyScreen} options={{ title: "Your Army" }} />
             </Stack.Navigator>
           </NavigationContainer>
         </SafeAreaView>

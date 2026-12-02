@@ -34,9 +34,11 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Army builder: add or remove units and see the total points update live
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
 - The army and game size are saved on the device and restored on the next visit
-- Identical units are grouped in the army list (e.g. "Boyz x3")
-- Responsive layout with two columns on wide screens
-- Loading and error states, including a retry button
+- Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
+- Identical units are grouped in the army list (e.g. "Boyz ×3")
+- Responsive layout from phone to wide desktop
+- Skeleton placeholders while data loads, and error states with a retry button
+- Custom app icon, favicon, page titles per screen and a link preview image for sharing
 
 ## Project structure
 

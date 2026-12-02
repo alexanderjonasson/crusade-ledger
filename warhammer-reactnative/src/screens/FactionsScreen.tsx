@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  ActivityIndicator,
   Pressable,
   Linking,
   useWindowDimensions,
@@ -14,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import FactionCard from "../components/FactionCard";
 import ScreenBackground from "../components/ScreenBackground";
+import Skeleton from "../components/Skeleton";
 import { useArmy } from "../context/ArmyContext";
 import { API_URL } from "../config";
 import { GOLD, groupByAllegiance } from "../theme/factions";
@@ -65,10 +65,24 @@ export default function FactionsScreen({ navigation }: Props) {
   }, [loadFactions]);
 
   if (loading) {
+    // Placeholders in the shape of the page while the factions load
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={GOLD} />
-        <Text style={styles.loadingText}>Loading factions...</Text>
+      <View
+        style={styles.container}
+        accessible
+        accessibilityLabel="Loading factions..."
+        accessibilityRole="progressbar">
+        <ScreenBackground />
+        <View style={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}>
+          <Skeleton height={isWide ? 380 : 440} radius={20} style={styles.skeletonHero} />
+          <Skeleton width={220} height={28} radius={8} />
+          <Skeleton width="60%" height={16} radius={6} style={styles.skeletonLine} />
+          <View style={styles.grid}>
+            {Array.from({ length: numColumns * 2 }, (_, i) => (
+              <Skeleton key={i} width={cardWidth} height={150} radius={16} />
+            ))}
+          </View>
+        </View>
       </View>
     );
   }
@@ -213,6 +227,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: PADDING,
     paddingTop: 12,
     paddingBottom: 40,
+  },
+  skeletonHero: {
+    marginBottom: 36,
+  },
+  skeletonLine: {
+    marginTop: 10,
+    marginBottom: 16,
   },
   hero: {
     borderRadius: 20,
@@ -382,11 +403,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#0f1012",
     justifyContent: "center",
     alignItems: "center",
-  },
-  loadingText: {
-    marginTop: 12,
-    color: GOLD,
-    fontSize: 15,
   },
   errorText: {
     color: "#e6e6e6",
