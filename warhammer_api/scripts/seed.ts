@@ -8,8 +8,8 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import { connectDB } from "../db";
-import { UnitModel } from "../models/warhammer";
 import { loadUnits } from "../data/loadUnits";
+import { syncUnits } from "../lib/syncUnits";
 
 async function seed() {
   const prune = process.argv.includes("--prune");
@@ -17,28 +17,9 @@ async function seed() {
   console.log(`Read ${units.length} valid units from data/units.json`);
 
   await connectDB();
-  await UnitModel.syncIndexes();
-
-  const result = await UnitModel.bulkWrite(
-    units.map((unit) => ({
-      replaceOne: {
-        filter: { faction: unit.faction, name: unit.name },
-        replacement: unit,
-        upsert: true,
-      },
-    })),
-  );
-  console.log(
-    `Added ${result.upsertedCount}, updated ${result.modifiedCount}, unchanged ${
-      units.length - result.upsertedCount - result.modifiedCount
-    }`,
-  );
-
-  if (prune) {
-    const keep = units.map((unit) => ({ faction: unit.faction, name: unit.name }));
-    const removed = await UnitModel.deleteMany({ $nor: keep });
-    console.log(`Removed ${removed.deletedCount} units that are not in the file`);
-  }
+  const result = await syncUnits(units, { prune });
+  console.log(`Added ${result.added}, updated ${result.updated}, unchanged ${result.unchanged}`);
+  if (prune) console.log(`Removed ${result.removed} units that are not in the file`);
 }
 
 seed()

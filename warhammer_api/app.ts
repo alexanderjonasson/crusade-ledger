@@ -7,6 +7,8 @@ import { authRouter } from "./routes/auth";
 import { armiesRouter } from "./routes/armies";
 import { sharedRouter } from "./routes/shared";
 import { adminUnitsRouter } from "./routes/adminUnits";
+import { adminStatsRouter } from "./routes/adminStats";
+import { cronRouter } from "./routes/cron";
 import { errorHandler } from "./middleware/errors";
 
 const app = express();
@@ -23,6 +25,8 @@ app.use("/api/armies", armiesRouter);
 app.use("/api/shared", sharedRouter);
 // POST/PUT/DELETE on units, admins only; the GET routes below stay public
 app.use("/api/units", adminUnitsRouter);
+app.use("/api/admin", adminStatsRouter);
+app.use("/api/cron", cronRouter);
 
 app.get("/", (req, res) => {
   res.json({ message: "Warhammer 40k API is running" });

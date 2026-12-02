@@ -6,7 +6,7 @@ import ScreenBackground from "../components/ScreenBackground";
 import Skeleton from "../components/Skeleton";
 import TintedCard from "../components/TintedCard";
 import { useAuth } from "../auth/AuthContext";
-import { accountsApi, errorMessage, type SavedArmyRecord } from "../auth/accountsApi";
+import { accountsApi, errorMessage, type DemoAccount, type SavedArmyRecord } from "../auth/accountsApi";
 import { useArmy } from "../context/ArmyContext";
 import * as Clipboard from "expo-clipboard";
 import { shareUrl } from "../config";
@@ -36,14 +36,34 @@ export default function AccountScreen({ navigation }: Props) {
   );
 }
 
-// Log in / create account form, with a shortcut into the demo account
+const DEMO_OPTIONS = [
+  {
+    account: "user",
+    label: "Demo user",
+    detail: "Build, save and share armies",
+    icon: "account-outline",
+  },
+  {
+    account: "admin",
+    label: "Demo admin",
+    detail: "Also manage units and see stats",
+    icon: "shield-crown-outline",
+  },
+] as const satisfies readonly {
+  account: DemoAccount;
+  label: string;
+  detail: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+}[];
+
+// Log in / create account form, with one-press demo accounts below it
 function SignIn() {
   const { login, register, loginAsDemo } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"form" | "demo" | null>(null);
+  const [busy, setBusy] = useState<"form" | DemoAccount | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
@@ -58,11 +78,11 @@ function SignIn() {
     }
   };
 
-  const demo = async () => {
-    setBusy("demo");
+  const demo = async (account: DemoAccount) => {
+    setBusy(account);
     setError(null);
     try {
-      await loginAsDemo();
+      await loginAsDemo(account);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(null);
@@ -136,21 +156,35 @@ function SignIn() {
         <View style={styles.dividerLine} />
       </View>
 
-      <Pressable
-        onPress={demo}
-        disabled={busy !== null}
-        accessibilityRole="button"
-        accessibilityLabel="Try the demo account"
-        style={({ pressed }) => [styles.secondaryButton, (pressed || busy) && styles.pressed]}>
-        {busy === "demo" ? (
-          <ActivityIndicator color={GOLD} />
-        ) : (
-          <>
-            <MaterialCommunityIcons name="account-star-outline" size={18} color={GOLD} />
-            <Text style={styles.secondaryText}>Try the demo account</Text>
-          </>
-        )}
-      </Pressable>
+      <View style={styles.demoBox}>
+        <Text style={styles.demoTitle}>Demo accounts</Text>
+        <Text style={styles.demoText}>
+          Try the app without signing up. The demo accounts are shared, and everything is reset every night.
+        </Text>
+        <View style={styles.demoRow}>
+          {DEMO_OPTIONS.map((option) => (
+            <Pressable
+              key={option.account}
+              onPress={() => demo(option.account)}
+              disabled={busy !== null}
+              accessibilityRole="button"
+              accessibilityLabel={`Try as ${option.label.toLowerCase()}`}
+              style={({ pressed }) => [styles.demoButton, (pressed || busy) && styles.pressed]}>
+              {busy === option.account ? (
+                <ActivityIndicator color={GOLD} />
+              ) : (
+                <>
+                  <View style={styles.demoLabelRow}>
+                    <MaterialCommunityIcons name={option.icon} size={18} color={GOLD} />
+                    <Text style={styles.secondaryText}>{option.label}</Text>
+                  </View>
+                  <Text style={styles.demoDetail}>{option.detail}</Text>
+                </>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      </View>
 
       <Text style={styles.note}>
         Passwords are hashed with bcrypt on the server and are never stored as plain text.
@@ -419,6 +453,31 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   secondaryText: { color: GOLD, fontWeight: "800", fontSize: 15 },
+  demoBox: {
+    gap: 8,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: withAlpha(GOLD, 0.06),
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.22),
+  },
+  demoTitle: { color: COLORS.heading, fontFamily: HEADING_FONT, fontSize: 15 },
+  demoText: { color: COLORS.muted, fontSize: 13, lineHeight: 18 },
+  demoRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
+  demoButton: {
+    flexGrow: 1,
+    flexBasis: 180,
+    minHeight: 64,
+    justifyContent: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.5),
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  demoLabelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  demoDetail: { color: COLORS.muted, fontSize: 12 },
   note: { color: COLORS.faint, fontSize: 12, textAlign: "center" },
   list: { gap: 12 },
   signedInRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 },

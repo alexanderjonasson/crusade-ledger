@@ -5,12 +5,18 @@ import * as SecureStore from "expo-secure-store";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import AdminScreen from "./AdminScreen";
 import { Providers } from "../test-utils";
-import { accountsApi, type User } from "../auth/accountsApi";
+import { accountsApi, type AdminStats, type User } from "../auth/accountsApi";
 import type { Unit } from "../types";
 
 jest.mock("../auth/accountsApi", () => ({
   ...jest.requireActual("../auth/accountsApi"),
-  accountsApi: { me: jest.fn(), createUnit: jest.fn(), updateUnit: jest.fn(), deleteUnit: jest.fn() },
+  accountsApi: {
+    me: jest.fn(),
+    createUnit: jest.fn(),
+    updateUnit: jest.fn(),
+    deleteUnit: jest.fn(),
+    adminStats: jest.fn(),
+  },
 }));
 const api = jest.mocked(accountsApi);
 const getSpy = jest.spyOn(axios, "get");
@@ -18,6 +24,19 @@ const getSpy = jest.spyOn(axios, "get");
 const admin: User = { id: "u1", email: "admin@example.com", displayName: "Admin", role: "admin" };
 const boyz: Unit = { _id: "1", name: "Boyz", faction: "Orks", role: "Battleline", points: 85, keywords: ["Infantry"] };
 const tyrant: Unit = { _id: "2", name: "Hive Tyrant", faction: "Tyranids", role: "HQ", points: 230, keywords: [] };
+
+const stats: AdminStats = {
+  users: 12,
+  newUsersThisWeek: 3,
+  armies: 30,
+  sharedArmies: 4,
+  units: 2,
+  factions: 2,
+  averageArmyPoints: 870,
+  largestArmyPoints: 1995,
+  topUnits: [{ name: "Boyz", faction: "Orks", count: 41 }],
+  topFactions: [{ name: "Orks", count: 60 }],
+};
 
 const navigation = { navigate: jest.fn(), goBack: jest.fn() };
 
@@ -38,6 +57,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   (SecureStore as unknown as { __reset: () => void }).__reset();
   getSpy.mockResolvedValue({ data: [boyz, tyrant] });
+  api.adminStats.mockResolvedValue(stats);
 });
 
 describe("AdminScreen", () => {
@@ -46,6 +66,28 @@ describe("AdminScreen", () => {
 
     expect(await screen.findByText("Admins only")).toBeOnTheScreen();
     expect(getSpy).not.toHaveBeenCalled();
+    expect(api.adminStats).not.toHaveBeenCalled();
+  });
+
+  it("shows statistics about how the app is used", async () => {
+    await renderAdmin();
+
+    expect(await screen.findByLabelText("Users: 12")).toBeOnTheScreen();
+    expect(screen.getByText("+3 this week")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Saved armies: 30")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Shared armies: 4")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Average army: 870 pts")).toBeOnTheScreen();
+    expect(screen.getByText("Most picked units")).toBeOnTheScreen();
+    expect(screen.getByText("×41")).toBeOnTheScreen();
+    expect(api.adminStats).toHaveBeenCalledWith("t1");
+  });
+
+  it("still lets the admin manage units if the statistics fail", async () => {
+    api.adminStats.mockRejectedValue(new Error("offline"));
+    await renderAdmin();
+
+    expect(await screen.findByText("Could not load the statistics")).toBeOnTheScreen();
+    expect(screen.getByText("Boyz")).toBeOnTheScreen();
   });
 
   it("lists and searches the units", async () => {

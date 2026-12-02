@@ -1,16 +1,14 @@
-import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { connectDB } from "../db";
 import { UserModel, publicUser } from "../models/user";
-import { ArmyModel } from "../models/army";
 import { signToken } from "../lib/tokens";
 import { requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/errors";
+import { DEMO_ACCOUNT_NAMES, getDemoUser } from "../lib/demo";
 
-export const DEMO_EMAIL = "demo@warhammer-army-builder.app";
 const BCRYPT_COST = 10;
 
 // Compared against when the email is unknown, so a login takes about as
@@ -21,6 +19,10 @@ const registerSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
   password: z.string().min(8, "Use at least 8 characters").max(128),
   displayName: z.string().trim().min(2, "Use at least 2 characters").max(40),
+});
+
+const demoSchema = z.object({
+  account: z.enum(DEMO_ACCOUNT_NAMES, "Unknown demo account").default("user"),
 });
 
 const loginSchema = z.object({
@@ -77,32 +79,16 @@ authRouter.post(
   }),
 );
 
-// Logs into a shared demo account, so visitors can try saving armies
-// without registering. The account is created with a sample army on first use.
+// Logs into a shared demo account, so visitors can try the app without
+// registering: { "account": "user" } (the default) or { "account": "admin" }.
+// The accounts are created with a sample army on first use.
 authRouter.post(
   "/demo",
   authLimiter,
   asyncHandler(async (req, res) => {
+    const { account } = demoSchema.parse(req.body ?? {});
     await connectDB();
-
-    let user = await UserModel.findOne({ email: DEMO_EMAIL });
-    if (!user) {
-      // Random password nobody knows: the demo can only be entered through this route
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), BCRYPT_COST);
-      user = await UserModel.create({ email: DEMO_EMAIL, passwordHash, displayName: "Demo Commander" });
-      await ArmyModel.create({
-        owner: user._id,
-        name: "Hive Fleet Example",
-        pointLimit: 1000,
-        units: [
-          { id: "demo-hive-tyrant", name: "Hive Tyrant", faction: "Tyranids", role: "HQ", points: 230 },
-          { id: "demo-termagants", name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
-          { id: "demo-termagants", name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
-          { id: "demo-carnifexes", name: "Carnifexes", faction: "Tyranids", role: "Heavy Support", points: 125 },
-        ],
-      });
-    }
-
+    const user = await getDemoUser(account);
     res.json({ token: signToken({ sub: String(user._id), role: user.role }), user: publicUser(user) });
   }),
 );

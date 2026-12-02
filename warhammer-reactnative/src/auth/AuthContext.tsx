@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { accountsApi, isUnauthorized, type User } from "./accountsApi";
+import { accountsApi, isUnauthorized, type DemoAccount, type User } from "./accountsApi";
 import { clearToken, getToken, setToken } from "./tokenStorage";
 
 type AuthContextValue = {
@@ -9,7 +9,7 @@ type AuthContextValue = {
   restoring: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
-  loginAsDemo: () => Promise<void>;
+  loginAsDemo: (account?: DemoAccount) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -61,7 +61,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [signIn],
   );
 
-  const loginAsDemo = useCallback(async () => signIn(await accountsApi.demo()), [signIn]);
+  const loginAsDemo = useCallback(
+    async (account: DemoAccount = "user") => signIn(await accountsApi.demo(account)),
+    [signIn],
+  );
 
   const logout = useCallback(async () => {
     await clearToken();

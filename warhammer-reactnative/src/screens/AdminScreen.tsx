@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, TextInput, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import axios from "axios";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import AdminStatsPanel from "../components/AdminStatsPanel";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import FactionEmblem from "../components/FactionEmblem";
@@ -173,7 +174,8 @@ export default function AdminScreen({ navigation }: Props) {
             <Text style={styles.overline}>ADMIN</Text>
             <Text style={styles.title}>Manage Units</Text>
             <Text style={styles.muted}>
-              Add, edit and delete units. Changes are live for everyone straight away.
+              See how the app is used, and add, edit or delete units. Unit changes are live for everyone
+              straight away, and the list is reset to the original units every night.
             </Text>
             {!editing && (
               <Pressable
@@ -186,6 +188,11 @@ export default function AdminScreen({ navigation }: Props) {
               </Pressable>
             )}
           </TintedCard>
+
+          <Text style={styles.sectionTitle}>Overview</Text>
+          <AdminStatsPanel token={token} />
+
+          <Text style={styles.sectionTitle}>Units</Text>
 
           {message && (
             <Text
@@ -328,6 +335,7 @@ const styles = StyleSheet.create({
   card: { padding: 22, gap: 10 },
   overline: { color: GOLD, fontWeight: "800", letterSpacing: 3, fontSize: 12 },
   title: { color: COLORS.heading, fontFamily: DISPLAY_FONT, fontSize: 30, lineHeight: 38 },
+  sectionTitle: { color: COLORS.heading, fontFamily: HEADING_FONT, fontSize: 20, marginTop: 8 },
   formTitle: { color: COLORS.heading, fontFamily: HEADING_FONT, fontSize: 22 },
   muted: { color: COLORS.muted, fontSize: 14 },
   label: { color: COLORS.faint, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
