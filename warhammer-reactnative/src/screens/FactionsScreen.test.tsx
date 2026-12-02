@@ -4,7 +4,7 @@ import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import FactionsScreen from "./FactionsScreen";
-import { ArmyProvider } from "../context/ArmyContext";
+import { Providers } from "../test-utils";
 import { saveArmy } from "../storage";
 import type { Faction } from "../types";
 
@@ -22,12 +22,12 @@ const navigation = { navigate: jest.fn() };
 
 async function renderFactions() {
   await render(
-    <ArmyProvider>
+    <Providers>
       <FactionsScreen
         navigation={navigation as never}
         route={{ key: "Factions", name: "Factions" }}
       />
-    </ArmyProvider>,
+    </Providers>,
   );
 }
 

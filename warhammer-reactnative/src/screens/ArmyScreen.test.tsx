@@ -3,7 +3,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
 import ArmyScreen from "./ArmyScreen";
-import { ArmyProvider } from "../context/ArmyContext";
+import { Providers } from "../test-utils";
+import { AxiosError, type AxiosResponse } from "axios";
+import * as SecureStore from "expo-secure-store";
+import { accountsApi } from "../auth/accountsApi";
+
+jest.mock("../auth/accountsApi", () => ({
+  ...jest.requireActual("../auth/accountsApi"),
+  accountsApi: { me: jest.fn(), createArmy: jest.fn(), updateArmy: jest.fn(), listArmies: jest.fn() },
+}));
+const api = jest.mocked(accountsApi);
 import { saveArmy, type SavedArmy } from "../storage";
 
 const navigation = { navigate: jest.fn(), goBack: jest.fn() };
@@ -13,15 +22,16 @@ const tyrant = { id: "2", name: "Hive Tyrant", faction: "Tyranids", role: "HQ", 
 async function renderArmy(saved: SavedArmy) {
   await saveArmy(saved);
   await render(
-    <ArmyProvider>
+    <Providers>
       <ArmyScreen navigation={navigation as never} route={{ key: "Army", name: "Army" }} />
-    </ArmyProvider>,
+    </Providers>,
   );
 }
 
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
+  (SecureStore as unknown as { __reset: () => void }).__reset();
 });
 
 describe("ArmyScreen", () => {
@@ -73,5 +83,67 @@ describe("ArmyScreen", () => {
     );
     expect(setString.mock.calls[0][0]).toContain("- 2x Boyz: 170 pts");
     expect(await screen.findByText("Copied!")).toBeOnTheScreen();
+  });
+});
+
+describe("ArmyScreen saving", () => {
+  const user = { id: "u1", email: "a@example.com", displayName: "Alice", role: "user" as const };
+
+  async function logIn() {
+    await SecureStore.setItemAsync("warhammer-army-builder.token", "t1");
+    api.me.mockResolvedValue({ user });
+  }
+
+  it("asks a logged-out user to log in", async () => {
+    await renderArmy({ units: [boyz], pointLimit: null });
+
+    expect(await screen.findByText(/Log in to save this army/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("Account");
+  });
+
+  it("saves a new army with a name, then updates the same army", async () => {
+    await logIn();
+    api.createArmy.mockResolvedValue({
+      id: "a1", name: "Waaagh!", units: [boyz, boyz], pointLimit: 500, totalPoints: 170, updatedAt: "",
+    });
+    api.updateArmy.mockResolvedValue({
+      id: "a1", name: "Waaagh!", units: [boyz, boyz, boyz], pointLimit: 500, totalPoints: 255, updatedAt: "",
+    });
+    await renderArmy({ units: [boyz, boyz], pointLimit: 500 });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Save to my armies" }));
+    await fireEvent.changeText(screen.getByLabelText("Army name"), "Waaagh!");
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    expect(api.createArmy).toHaveBeenCalledWith("t1", {
+      name: "Waaagh!",
+      units: [boyz, boyz],
+      pointLimit: 500,
+    });
+    expect(await screen.findByText("Saved to your armies")).toBeOnTheScreen();
+    expect(screen.getByText("Waaagh!")).toBeOnTheScreen(); // the army name replaces the subtitle
+
+    await fireEvent.press(screen.getByLabelText("Add 1"));
+    await fireEvent.press(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(api.updateArmy).toHaveBeenCalledWith("t1", "a1", {
+      name: "Waaagh!",
+      units: [boyz, boyz, boyz],
+      pointLimit: 500,
+    });
+  });
+
+  it("offers to save as new when the linked army was deleted elsewhere", async () => {
+    await logIn();
+    api.updateArmy.mockRejectedValue(
+      new AxiosError("Not found", "404", undefined, undefined, { status: 404, data: {} } as AxiosResponse),
+    );
+    await renderArmy({ units: [boyz], pointLimit: null, linked: { id: "gone", name: "Old army" } });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText(/no longer exists/)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Army name").props.value).toBe("Old army");
   });
 });

@@ -35,6 +35,7 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 - Game sizes (500 / 1000 / 2000 pts) with a progress bar and a warning when the army goes over the limit
 - The army and game size are saved on the device and restored on the next visit
 - Copy the army list as text, grouped by faction and role, ready to paste into a chat or forum
+- Accounts: register and log in to save named armies and open them on any device, or try it instantly with a one-tap demo account
 - Identical units are grouped in the army list (e.g. "Boyz ×3")
 - Responsive layout from phone to wide desktop
 - Skeleton placeholders while data loads, and error states with a retry button
@@ -44,7 +45,8 @@ A full-stack mobile app for browsing Warhammer 40,000 units and putting together
 
 ```
 warhammer-reactnative/   Expo app
-  src/screens/           Factions, Units, UnitDetails and Army screens
+  src/screens/           Factions, Units, UnitDetails, Army and Account screens
+  src/auth/              AuthContext, API calls for accounts and armies, token storage
   src/context/           ArmyContext: global army state (React Context)
   src/logic/             Pure army logic: points, grouping, limits, filtering
   src/storage.ts         Saves and restores the army with AsyncStorage
@@ -57,7 +59,10 @@ warhammer_api/           Express API
   data/units.json        All unit data (the source of truth for the database)
   data/loadUnits.ts      Reads and validates units.json
   scripts/seed.ts        Uploads units.json to MongoDB
-  models/                Mongoose schema and Unit type
+  models/                Mongoose schemas: Unit, User and Army
+  routes/                Auth and army routes (with integration tests)
+  middleware/            requireAuth / requireAdmin and the JSON error handler
+  lib/tokens.ts          Signs and verifies JWT login tokens
   api/index.ts           Vercel serverless entry point
   app.ts                 Express app and routes
   db.ts                  Shared MongoDB connection
@@ -73,6 +78,22 @@ warhammer_api/           Express API
 | GET    | `/api/units`              | All units, sorted by faction and then name           |
 | GET    | `/api/units?faction=Orks` | Only one faction's units                             |
 | GET    | `/api/units/:id`          | One unit (`400` for an invalid id, `404` if missing) |
+
+### Accounts and saved armies
+
+| Method | Route                | Auth | Description                                                      |
+| ------ | -------------------- | ---- | ---------------------------------------------------------------- |
+| POST   | `/api/auth/register` |      | Create an account; returns a token and the user                  |
+| POST   | `/api/auth/login`    |      | Log in; the same error for a wrong password and an unknown email |
+| POST   | `/api/auth/demo`     |      | Log into the shared demo account (created with a sample army)    |
+| GET    | `/api/auth/me`       | ✓    | The logged-in user                                               |
+| GET    | `/api/armies`        | ✓    | The user's saved armies, newest first                            |
+| POST   | `/api/armies`        | ✓    | Save a new army (`name`, `units`, `pointLimit`)                  |
+| GET    | `/api/armies/:id`    | ✓    | One of the user's armies                                         |
+| PUT    | `/api/armies/:id`    | ✓    | Update one of the user's armies                                  |
+| DELETE | `/api/armies/:id`    | ✓    | Delete one of the user's armies                                  |
+
+Routes marked ✓ need an `Authorization: Bearer <token>` header. Passwords are hashed with bcrypt, tokens are JWTs that expire after 7 days, login and registration are rate-limited, request bodies are validated with zod, and another user's army always answers `404`, so ids can't be probed.
 
 ## Unit data
 
@@ -98,7 +119,7 @@ Requirements: Node.js 18 or later, and a MongoDB Atlas cluster (the free tier is
 
 ```bash
 cd warhammer_api
-cp .env.example .env    # then fill in MONGO_URI
+cp .env.example .env    # then fill in MONGO_URI and JWT_SECRET
 npm install
 npm run dev
 ```
@@ -118,15 +139,15 @@ Press `w` to open the app in the browser, or scan the QR code with Expo Go. On a
 
 ## Testing
 
-Both projects have their own test suite. Neither needs a database or network access: the API tests mock MongoDB, and the app tests mock the API and device storage.
+Both projects have their own test suite and neither needs network access. The unit route tests mock MongoDB; the account and army tests run against a real MongoDB server started in memory (`mongodb-memory-server`); the app tests mock the API and device storage.
 
 ```bash
 cd warhammer-reactnative && npm test   # Jest + React Native Testing Library
 cd warhammer_api && npm test           # Vitest + Supertest
 ```
 
-- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions and units screens rendered against a mocked API: navigation, per-faction loading, filtering, searching, adding units and the error/retry states.
-- **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file.
+- **App:** the army logic (points, grouping, limits, search and filters), saving and restoring the army (including corrupt saved data), the `ArmyContext` provider, and the factions, units, army and account screens rendered against a mocked API: navigation, filtering, searching, adding units, copying the list, logging in and out, restoring a login, saving and opening armies, and the error states.
+- **API:** every route via HTTP requests (including CORS, 400/404 responses and that database errors return a 500 without leaking details), plus validation of the unit data file. Account tests cover registration, password hashing, login, forged and expired tokens, the demo account, and that users can never read, change or delete each other's armies.
 
 GitHub Actions runs the type check and the tests for both projects on every push and pull request ([workflow](.github/workflows/ci.yml)).
 

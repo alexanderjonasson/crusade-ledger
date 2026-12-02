@@ -1,0 +1,405 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, TextInput, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import BackButton from "../components/BackButton";
+import ScreenBackground from "../components/ScreenBackground";
+import Skeleton from "../components/Skeleton";
+import TintedCard from "../components/TintedCard";
+import { useAuth } from "../auth/AuthContext";
+import { accountsApi, errorMessage, type SavedArmyRecord } from "../auth/accountsApi";
+import { useArmy } from "../context/ArmyContext";
+import { GOLD } from "../theme/factions";
+import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
+import { COLORS, withAlpha } from "../theme/colors";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { RootStackParamList } from "../types";
+
+type Props = NativeStackScreenProps<RootStackParamList, "Account">;
+
+export default function AccountScreen({ navigation }: Props) {
+  const { user } = useAuth();
+
+  return (
+    <View style={styles.container}>
+      <ScreenBackground />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.box}>
+          <View style={styles.topRow}>
+            <BackButton onPress={() => navigation.goBack()} />
+          </View>
+          {user ? <MyArmies navigation={navigation} /> : <SignIn />}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+// Log in / create account form, with a shortcut into the demo account
+function SignIn() {
+  const { login, register, loginAsDemo } = useAuth();
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState<"form" | "demo" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy("form");
+    setError(null);
+    try {
+      if (mode === "login") await login(email, password);
+      else await register(email, password, displayName);
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(null);
+    }
+  };
+
+  const demo = async () => {
+    setBusy("demo");
+    setError(null);
+    try {
+      await loginAsDemo();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(null);
+    }
+  };
+
+  return (
+    <TintedCard color={GOLD} strength={0.14} style={styles.card}>
+      <Text style={styles.title}>{mode === "login" ? "Welcome back" : "Create account"}</Text>
+      <Text style={styles.subtitle}>Save your armies and open them on any device.</Text>
+
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {(["login", "register"] as const).map((tab) => (
+          <Pressable
+            key={tab}
+            onPress={() => {
+              setMode(tab);
+              setError(null);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: mode === tab }}
+            style={[styles.tab, mode === tab && styles.tabActive]}>
+            <Text style={[styles.tabText, mode === tab && styles.tabTextActive]}>
+              {tab === "login" ? "Log in" : "Create account"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {mode === "register" && (
+        <Field label="Display name" value={displayName} onChangeText={setDisplayName} autoComplete="name" />
+      )}
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <Field
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete={mode === "login" ? "current-password" : "new-password"}
+        onSubmitEditing={submit}
+        hint={mode === "register" ? "At least 8 characters" : undefined}
+      />
+
+      {error && (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+
+      <Pressable
+        onPress={submit}
+        disabled={busy !== null}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.primaryButton, (pressed || busy) && styles.pressed]}>
+        {busy === "form" ? (
+          <ActivityIndicator color="#0f1012" />
+        ) : (
+          <Text style={styles.primaryText}>{mode === "login" ? "Log in" : "Create account"}</Text>
+        )}
+      </Pressable>
+
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>or</Text>
+        <View style={styles.dividerLine} />
+      </View>
+
+      <Pressable
+        onPress={demo}
+        disabled={busy !== null}
+        accessibilityRole="button"
+        accessibilityLabel="Try the demo account"
+        style={({ pressed }) => [styles.secondaryButton, (pressed || busy) && styles.pressed]}>
+        {busy === "demo" ? (
+          <ActivityIndicator color={GOLD} />
+        ) : (
+          <>
+            <MaterialCommunityIcons name="account-star-outline" size={18} color={GOLD} />
+            <Text style={styles.secondaryText}>Try the demo account</Text>
+          </>
+        )}
+      </Pressable>
+
+      <Text style={styles.note}>
+        Passwords are hashed with bcrypt on the server and are never stored as plain text.
+      </Text>
+    </TintedCard>
+  );
+}
+
+type FieldProps = React.ComponentProps<typeof TextInput> & { label: string; hint?: string };
+
+function Field({ label, hint, ...input }: FieldProps) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        {...input}
+        accessibilityLabel={label}
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholderTextColor="#6f6a60"
+        style={styles.input}
+      />
+      {hint && <Text style={styles.hint}>{hint}</Text>}
+    </View>
+  );
+}
+
+// The logged-in user's saved armies
+function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
+  const { user, token, logout } = useAuth();
+  const { openArmy, linkedArmy, setLinkedArmy } = useArmy();
+  const [armies, setArmies] = useState<SavedArmyRecord[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setError(null);
+    try {
+      setArmies(await accountsApi.listArmies(token));
+    } catch (err) {
+      setError(errorMessage(err, "Could not load your armies"));
+    }
+  }, [token]);
+
+  // Reload whenever the screen comes back into view, e.g. after saving
+  useEffect(() => {
+    load();
+    return navigation.addListener("focus", load);
+  }, [navigation, load]);
+
+  const remove = async (id: string) => {
+    if (!token) return;
+    if (confirmDelete !== id) {
+      setConfirmDelete(id);
+      return;
+    }
+    setConfirmDelete(null);
+    try {
+      await accountsApi.deleteArmy(token, id);
+      setArmies((prev) => prev?.filter((army) => army.id !== id) ?? null);
+      if (linkedArmy?.id === id) setLinkedArmy(null);
+    } catch (err) {
+      setError(errorMessage(err, "Could not delete the army"));
+    }
+  };
+
+  return (
+    <View style={styles.list}>
+      <TintedCard color={GOLD} strength={0.14} style={styles.card}>
+        <Text style={styles.title}>My Armies</Text>
+        <View style={styles.signedInRow}>
+          <Text style={styles.subtitle}>
+            Signed in as <Text style={styles.strong}>{user?.displayName}</Text>
+          </Text>
+          <Pressable
+            onPress={logout}
+            accessibilityRole="button"
+            accessibilityLabel="Log out"
+            style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}>
+            <MaterialCommunityIcons name="logout" size={16} color={COLORS.muted} />
+            <Text style={styles.logoutText}>Log out</Text>
+          </Pressable>
+        </View>
+      </TintedCard>
+
+      {error && (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+
+      {armies === null && !error && (
+        <>
+          <Skeleton height={96} radius={16} />
+          <Skeleton height={96} radius={16} />
+        </>
+      )}
+
+      {armies?.length === 0 && (
+        <View style={styles.empty}>
+          <MaterialCommunityIcons name="sword-cross" size={40} color={withAlpha(GOLD, 0.5)} />
+          <Text style={styles.emptyTitle}>No saved armies yet</Text>
+          <Text style={styles.emptyText}>Build an army and press Save in the army builder.</Text>
+        </View>
+      )}
+
+      {armies?.map((army) => {
+        const isOpen = linkedArmy?.id === army.id;
+        return (
+          <TintedCard key={army.id} color={GOLD} strength={isOpen ? 0.2 : 0.08} style={styles.armyRow}>
+            <View style={styles.armyInfo}>
+              <View style={styles.armyTitleRow}>
+                <Text style={styles.armyName} numberOfLines={1}>
+                  {army.name}
+                </Text>
+                {isOpen && <Text style={styles.openBadge}>Open now</Text>}
+              </View>
+              <Text style={styles.armyMeta}>
+                {army.totalPoints}
+                {army.pointLimit !== null ? ` / ${army.pointLimit}` : ""} pts · {army.units.length} units
+              </Text>
+              <Text style={styles.armyDate}>Updated {new Date(army.updatedAt).toLocaleDateString()}</Text>
+            </View>
+            <View style={styles.armyActions}>
+              <Pressable
+                onPress={() => {
+                  openArmy(army);
+                  navigation.navigate("Army");
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${army.name}`}
+                style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}>
+                <Text style={styles.openText}>Open</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => remove(army.id)}
+                accessibilityRole="button"
+                accessibilityLabel={confirmDelete === army.id ? `Confirm delete ${army.name}` : `Delete ${army.name}`}
+                style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+                <Text style={styles.deleteText}>{confirmDelete === army.id ? "Confirm" : "Delete"}</Text>
+              </Pressable>
+            </View>
+          </TintedCard>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40, alignItems: "center" },
+  box: { width: "100%", maxWidth: 560, gap: 16 },
+  topRow: { flexDirection: "row" },
+  card: { padding: 24, gap: 14 },
+  title: { color: COLORS.heading, fontFamily: DISPLAY_FONT, fontSize: 30, lineHeight: 38 },
+  subtitle: { color: COLORS.muted, fontSize: 15 },
+  strong: { color: COLORS.text, fontWeight: "700" },
+  tabs: {
+    flexDirection: "row",
+    backgroundColor: "rgba(15,16,18,0.6)",
+    borderRadius: 10,
+    padding: 4,
+    marginTop: 4,
+  },
+  tab: { flex: 1, paddingVertical: 9, borderRadius: 8, alignItems: "center" },
+  tabActive: { backgroundColor: withAlpha(GOLD, 0.18) },
+  tabText: { color: COLORS.faint, fontWeight: "700" },
+  tabTextActive: { color: GOLD },
+  field: { gap: 6 },
+  label: { color: COLORS.faint, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  input: {
+    backgroundColor: "rgba(15,16,18,0.7)",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    color: COLORS.text,
+    fontSize: 15,
+  },
+  hint: { color: COLORS.faint, fontSize: 12 },
+  error: { color: COLORS.danger, fontWeight: "700", fontSize: 14 },
+  primaryButton: {
+    backgroundColor: GOLD,
+    borderRadius: 10,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  primaryText: { color: "#0f1012", fontWeight: "800", fontSize: 15 },
+  pressed: { opacity: 0.8 },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
+  dividerText: { color: COLORS.faint, fontSize: 13 },
+  secondaryButton: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.5),
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  secondaryText: { color: GOLD, fontWeight: "800", fontSize: 15 },
+  note: { color: COLORS.faint, fontSize: 12, textAlign: "center" },
+  list: { gap: 12 },
+  signedInRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  logoutText: { color: COLORS.muted, fontWeight: "700", fontSize: 13 },
+  empty: { alignItems: "center", gap: 6, paddingVertical: 32 },
+  emptyTitle: { color: COLORS.text, fontFamily: HEADING_FONT, fontSize: 19, marginTop: 6 },
+  emptyText: { color: COLORS.muted, fontSize: 14, textAlign: "center" },
+  armyRow: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  armyInfo: { flex: 1, gap: 3 },
+  armyTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  armyName: { color: COLORS.text, fontFamily: HEADING_FONT, fontSize: 18, flexShrink: 1 },
+  openBadge: {
+    color: GOLD,
+    fontSize: 11,
+    fontWeight: "800",
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.5),
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
+  armyMeta: { color: COLORS.muted, fontSize: 14 },
+  armyDate: { color: COLORS.faint, fontSize: 12 },
+  armyActions: { gap: 8 },
+  openButton: { backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8, alignItems: "center" },
+  openText: { color: "#0f1012", fontWeight: "800" },
+  deleteButton: {
+    borderWidth: 1,
+    borderColor: withAlpha(COLORS.danger, 0.5),
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  deleteText: { color: COLORS.danger, fontWeight: "700" },
+});

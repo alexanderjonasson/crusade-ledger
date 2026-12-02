@@ -8,6 +8,7 @@ import Chip from "../components/Chip";
 import FactionEmblem from "../components/FactionEmblem";
 import ScreenBackground from "../components/ScreenBackground";
 import TintedCard from "../components/TintedCard";
+import SaveArmyPanel from "../components/SaveArmyPanel";
 import { GOLD, getFactionColor } from "../theme/factions";
 import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
@@ -28,6 +29,7 @@ export default function ArmyScreen({ navigation }: Props) {
     totalPoints,
     pointLimit,
     setPointLimit,
+    linkedArmy,
   } = useArmy();
 
   const [copied, setCopied] = useState(false);
@@ -79,7 +81,9 @@ export default function ArmyScreen({ navigation }: Props) {
         </View>
 
         <Text style={styles.title}>Army Builder</Text>
-        <Text style={styles.subtitle}>Manage your selected units</Text>
+        <Text style={styles.subtitle}>
+          {linkedArmy ? linkedArmy.name : "Manage your selected units"}
+        </Text>
 
         <View style={styles.totals}>
           <Text style={[styles.points, { color: pointsColor }]}>
@@ -120,6 +124,11 @@ export default function ArmyScreen({ navigation }: Props) {
             />
           ))}
         </View>
+
+        <SaveArmyPanel
+          onLogin={() => navigation.navigate("Account")}
+          onOpenAccount={() => navigation.navigate("Account")}
+        />
       </TintedCard>
     </View>
   );

@@ -1,0 +1,75 @@
+import axios from "axios";
+import { API_URL } from "../config";
+import type { ArmyUnit } from "../types";
+import type { PointLimit } from "../logic/army";
+
+export type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "user" | "admin";
+};
+
+export type SavedArmyRecord = {
+  id: string;
+  name: string;
+  units: ArmyUnit[];
+  pointLimit: PointLimit;
+  totalPoints: number;
+  updatedAt: string;
+};
+
+export type ArmyInput = {
+  name: string;
+  units: ArmyUnit[];
+  pointLimit: PointLimit;
+};
+
+type AuthResponse = { token: string; user: User };
+
+async function call<T>(
+  method: "get" | "post" | "put" | "delete",
+  path: string,
+  { token, data }: { token?: string; data?: unknown } = {},
+): Promise<T> {
+  const res = await axios.request<T>({
+    method,
+    url: `${API_URL}${path}`,
+    data,
+    timeout: 30000,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  return res.data;
+}
+
+export const accountsApi = {
+  register: (data: { email: string; password: string; displayName: string }) =>
+    call<AuthResponse>("post", "/api/auth/register", { data }),
+  login: (data: { email: string; password: string }) =>
+    call<AuthResponse>("post", "/api/auth/login", { data }),
+  demo: () => call<AuthResponse>("post", "/api/auth/demo"),
+  me: (token: string) => call<{ user: User }>("get", "/api/auth/me", { token }),
+
+  listArmies: (token: string) => call<SavedArmyRecord[]>("get", "/api/armies", { token }),
+  createArmy: (token: string, data: ArmyInput) =>
+    call<SavedArmyRecord>("post", "/api/armies", { token, data }),
+  updateArmy: (token: string, id: string, data: ArmyInput) =>
+    call<SavedArmyRecord>("put", `/api/armies/${id}`, { token, data }),
+  deleteArmy: (token: string, id: string) => call<void>("delete", `/api/armies/${id}`, { token }),
+};
+
+// A readable message from an API error, e.g. "Wrong email or password"
+// or the first invalid field from a 400 response.
+export function errorMessage(err: unknown, fallback = "Something went wrong"): string {
+  if (axios.isAxiosError(err)) {
+    const body = err.response?.data as { error?: string; details?: { message: string }[] } | undefined;
+    if (body?.details?.length) return body.details[0].message;
+    if (body?.error) return body.error;
+    if (!err.response) return "Could not reach the server. Check your connection.";
+  }
+  return fallback;
+}
+
+export function isUnauthorized(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 401;
+}
