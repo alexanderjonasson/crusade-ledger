@@ -2,11 +2,11 @@
 
 **A Warhammer 40K army builder.**
 
-[![CI](https://github.com/alexanderjonasson/warhammer-army-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/alexanderjonasson/warhammer-army-builder/actions/workflows/ci.yml)
+[![CI](https://github.com/alexanderjonasson/crusade-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/alexanderjonasson/crusade-ledger/actions/workflows/ci.yml)
 
 A full-stack mobile app for browsing Warhammer 40,000 units and putting together an army list with a running points total.
 
-**Live demo:** [warhammer-army-builder-app.vercel.app](https://warhammer-army-builder-app.vercel.app) · **Android:** [download the APK](https://github.com/alexanderjonasson/warhammer-army-builder/releases/latest/download/crusade-ledger.apk) · **API:** [warhammer-army-builder-api.vercel.app/api/units](https://warhammer-army-builder-api.vercel.app/api/units)
+**Live demo:** [crusade-ledger.vercel.app](https://crusade-ledger.vercel.app) · **Android:** [download the APK](https://github.com/alexanderjonasson/crusade-ledger/releases/latest/download/crusade-ledger.apk) · **API:** [warhammer-army-builder-api.vercel.app/api/units](https://warhammer-army-builder-api.vercel.app/api/units)
 
 - **App:** React Native (Expo), runs on Android, iOS and web
 - **API:** Node.js + Express REST API
@@ -235,7 +235,7 @@ cd warhammer-reactnative
 npx eas-cli build -p android --profile preview
 ```
 
-The latest APK is attached to the [GitHub releases](https://github.com/alexanderjonasson/warhammer-army-builder/releases/latest). Android asks to allow installing apps from outside the Play Store the first time.
+The latest APK is attached to the [GitHub releases](https://github.com/alexanderjonasson/crusade-ledger/releases/latest). Android asks to allow installing apps from outside the Play Store the first time.
 
 ## Testing
 

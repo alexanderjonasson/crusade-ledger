@@ -216,7 +216,7 @@ describe("AccountScreen sharing", () => {
 
     expect(api.shareArmy).toHaveBeenCalledWith("t1", "a1");
     expect(setString).toHaveBeenCalledWith(
-      "https://warhammer-army-builder-app.vercel.app/shared/abc123def456ghi7",
+      "https://crusade-ledger.vercel.app/shared/abc123def456ghi7",
     );
     expect(await screen.findByText("Link copied!")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Stop sharing Waaagh!" })).toBeOnTheScreen();
