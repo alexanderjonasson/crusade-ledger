@@ -37,6 +37,12 @@
       "expo-font",
       "expo-secure-store"
     ],
-    "scheme": "crusadeledger"
+    "scheme": "crusadeledger",
+    "extra": {
+      "eas": {
+        "projectId": "575c3b0e-cb0b-45b4-ba4e-a486cc7096d0"
+      }
+    },
+    "owner": "yoqern"
   }
 }

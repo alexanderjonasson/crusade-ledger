@@ -6,7 +6,7 @@
 
 A full-stack mobile app for browsing Warhammer 40,000 units and putting together an army list with a running points total.
 
-**Live demo:** [warhammer-army-builder-app.vercel.app](https://warhammer-army-builder-app.vercel.app) · **API:** [warhammer-army-builder-api.vercel.app/api/units](https://warhammer-army-builder-api.vercel.app/api/units)
+**Live demo:** [warhammer-army-builder-app.vercel.app](https://warhammer-army-builder-app.vercel.app) · **Android:** [download the APK](https://github.com/alexanderjonasson/warhammer-army-builder/releases/latest/download/crusade-ledger.apk) · **API:** [warhammer-army-builder-api.vercel.app/api/units](https://warhammer-army-builder-api.vercel.app/api/units)
 
 - **App:** React Native (Expo), runs on Android, iOS and web
 - **API:** Node.js + Express REST API
@@ -180,6 +180,17 @@ npx expo start
 ```
 
 Press `w` to open the app in the browser, or scan the QR code with Expo Go. On a phone, `EXPO_PUBLIC_API_URL` must be your computer's local IP address rather than `localhost`. Run `npm run typecheck` to check the app for type errors.
+
+## Android app
+
+The app is built for Android with [EAS Build](https://docs.expo.dev/build/introduction/). The `preview` profile in [`eas.json`](warhammer-reactnative/eas.json) makes an installable APK that talks to the live API:
+
+```bash
+cd warhammer-reactnative
+npx eas-cli build -p android --profile preview
+```
+
+The latest APK is attached to the [GitHub releases](https://github.com/alexanderjonasson/warhammer-army-builder/releases/latest). Android asks to allow installing apps from outside the Play Store the first time.
 
 ## Testing
 
