@@ -1,6 +1,7 @@
 import {
   EMPTY_FILTER,
   filterUnits,
+  formatArmyList,
   getTotalPoints,
   groupArmyUnits,
   isOverLimit,
@@ -99,5 +100,39 @@ describe("filterUnits", () => {
   it("combines search with chips", () => {
     const result = filterUnits(units, { query: "infantry", faction: "Orks", role: null });
     expect(names(result)).toEqual(["Boyz"]);
+  });
+});
+
+describe("formatArmyList", () => {
+  const tyrant: ArmyUnit = { id: "3", name: "Hive Tyrant", faction: "Tyranids", role: "HQ", points: 230 };
+
+  it("says so when the army is empty", () => {
+    expect(formatArmyList([], null)).toBe("Warhammer 40K Army: no units yet");
+  });
+
+  it("groups by faction and role, in table order, with counts and totals", () => {
+    const text = formatArmyList([boyz, tyrant, boyz, warboss], 1000);
+
+    expect(text).toBe(
+      [
+        "Warhammer 40K Army: 480 / 1000 pts (4 units)",
+        "",
+        "ORKS",
+        "HQ",
+        "- Warboss: 80 pts",
+        "Battleline",
+        "- 2x Boyz: 170 pts",
+        "",
+        "TYRANIDS",
+        "HQ",
+        "- Hive Tyrant: 230 pts",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves out the limit when there is none and uses the singular for one unit", () => {
+    expect(formatArmyList([boyz], null).split("\n")[0]).toBe(
+      "Warhammer 40K Army: 85 pts (1 unit)",
+    );
   });
 });

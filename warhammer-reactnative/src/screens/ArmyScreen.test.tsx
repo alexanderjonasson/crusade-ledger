@@ -1,6 +1,7 @@
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import ArmyScreen from "./ArmyScreen";
 import { ArmyProvider } from "../context/ArmyContext";
 import { saveArmy, type SavedArmy } from "../storage";
@@ -59,5 +60,18 @@ describe("ArmyScreen", () => {
 
     await fireEvent.press(await screen.findByText("Browse factions"));
     expect(navigation.navigate).toHaveBeenCalledWith("Factions");
+  });
+
+  it("copies the army list as text and confirms it", async () => {
+    const setString = jest.spyOn(Clipboard, "setStringAsync").mockResolvedValue(true);
+    await renderArmy({ units: [boyz, boyz], pointLimit: 500 });
+
+    await fireEvent.press(await screen.findByText("Copy list"));
+
+    expect(setString).toHaveBeenCalledWith(
+      expect.stringContaining("Warhammer 40K Army: 170 / 500 pts (2 units)"),
+    );
+    expect(setString.mock.calls[0][0]).toContain("- 2x Boyz: 170 pts");
+    expect(await screen.findByText("Copied!")).toBeOnTheScreen();
   });
 });

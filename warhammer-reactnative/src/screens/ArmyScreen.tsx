@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useArmy } from "../context/ArmyContext";
 import BackButton from "../components/BackButton";
@@ -10,7 +11,7 @@ import TintedCard from "../components/TintedCard";
 import { GOLD, getFactionColor } from "../theme/factions";
 import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
-import { POINT_LIMITS, groupArmyUnits, isOverLimit } from "../logic/army";
+import { POINT_LIMITS, formatArmyList, groupArmyUnits, isOverLimit } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
 
@@ -29,6 +30,20 @@ export default function ArmyScreen({ navigation }: Props) {
     setPointLimit,
   } = useArmy();
 
+  const [copied, setCopied] = useState(false);
+
+  // Show "Copied!" for a moment after copying the list
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyList = async () => {
+    await Clipboard.setStringAsync(formatArmyList(armyUnits, pointLimit));
+    setCopied(true);
+  };
+
   const groupedUnits = groupArmyUnits(armyUnits);
   const overLimit = isOverLimit(totalPoints, pointLimit);
   const progress = pointLimit === null ? 0 : Math.min(totalPoints / pointLimit, 1);
@@ -40,12 +55,26 @@ export default function ArmyScreen({ navigation }: Props) {
         <View style={styles.heroTop}>
           <BackButton onPress={() => navigation.goBack()} />
           {armyUnits.length > 0 && (
-            <Pressable
-              onPress={clearArmy}
-              style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.8 }]}>
-              <MaterialCommunityIcons name="trash-can-outline" size={16} color={COLORS.danger} />
-              <Text style={styles.clearText}>Clear army</Text>
-            </Pressable>
+            <View style={styles.heroActions}>
+              <Pressable
+                onPress={copyList}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.copyButton, pressed && { opacity: 0.8 }]}>
+                <MaterialCommunityIcons
+                  name={copied ? "check" : "content-copy"}
+                  size={16}
+                  color={GOLD}
+                />
+                <Text style={styles.copyText}>{copied ? "Copied!" : "Copy list"}</Text>
+              </Pressable>
+              <Pressable
+                onPress={clearArmy}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.8 }]}>
+                <MaterialCommunityIcons name="trash-can-outline" size={16} color={COLORS.danger} />
+                <Text style={styles.clearText}>Clear army</Text>
+              </Pressable>
+            </View>
           )}
         </View>
 
@@ -254,6 +283,27 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1,
     marginRight: 4,
+  },
+  heroActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  copyButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: withAlpha(GOLD, 0.5),
+  },
+  copyText: {
+    color: GOLD,
+    fontWeight: "700",
+    fontSize: 13,
   },
   clearButton: {
     flexDirection: "row",

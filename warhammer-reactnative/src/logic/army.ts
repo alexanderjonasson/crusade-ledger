@@ -64,3 +64,50 @@ export function filterUnits(units: Unit[], filter: UnitFilter): Unit[] {
     return haystack.includes(query);
   });
 }
+
+const ROLE_ORDER = ["HQ", "Battleline", "Elite", "Fast Attack", "Heavy Support", "Transport"];
+
+// Plain-text army list for sharing, grouped by faction and role, e.g.
+//
+//   Warhammer 40K Army: 915 / 1000 pts (9 units)
+//
+//   TYRANIDS
+//   HQ
+//   - Hive Tyrant: 230 pts
+//   Battleline
+//   - 3x Termagants: 180 pts
+export function formatArmyList(units: ArmyUnit[], limit: PointLimit): string {
+  if (units.length === 0) return "Warhammer 40K Army: no units yet";
+
+  const total = getTotalPoints(units);
+  const points = limit === null ? `${total} pts` : `${total} / ${limit} pts`;
+  const unitLabel = units.length === 1 ? "unit" : "units";
+  const lines = [`Warhammer 40K Army: ${points} (${units.length} ${unitLabel})`];
+
+  const grouped = groupArmyUnits(units);
+  const factions = [...new Set(grouped.map((unit) => unit.faction))];
+
+  for (const faction of factions) {
+    lines.push("", faction.toUpperCase());
+    const inFaction = grouped.filter((unit) => unit.faction === faction);
+    const roles = [...new Set(inFaction.map((unit) => unit.role))].sort(
+      (a, b) => rank(a) - rank(b),
+    );
+
+    for (const role of roles) {
+      lines.push(role);
+      for (const unit of inFaction.filter((u) => u.role === role)) {
+        const count = unit.count > 1 ? `${unit.count}x ` : "";
+        lines.push(`- ${count}${unit.name}: ${unit.points * unit.count} pts`);
+      }
+    }
+  }
+
+  return lines.join("\n");
+}
+
+// Known roles in table order; anything else goes last
+function rank(role: string): number {
+  const index = ROLE_ORDER.indexOf(role);
+  return index === -1 ? ROLE_ORDER.length : index;
+}
