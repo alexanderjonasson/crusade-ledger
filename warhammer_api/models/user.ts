@@ -1,5 +1,16 @@
 import mongoose from "mongoose";
 
+// The shared demo accounts (see lib/demo.ts). Their password can't be
+// changed and they can't be deleted, since everyone uses them.
+export const DEMO_EMAILS = {
+  user: "demo@warhammer-army-builder.app",
+  admin: "demo-admin@warhammer-army-builder.app",
+} as const;
+
+export function isDemoEmail(email: string): boolean {
+  return (Object.values(DEMO_EMAILS) as string[]).includes(email);
+}
+
 export const USER_ROLES = ["user", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
@@ -32,5 +43,6 @@ export function publicUser(user: { _id: unknown; email: string; displayName: str
     email: user.email,
     displayName: user.displayName,
     role: user.role,
+    isDemo: isDemoEmail(user.email),
   };
 }

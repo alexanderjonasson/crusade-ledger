@@ -8,6 +8,8 @@ export type User = {
   email: string;
   displayName: string;
   role: "user" | "admin";
+  // The shared demo accounts cannot change their password or be deleted
+  isDemo?: boolean;
 };
 
 export type SavedArmyRecord = {
@@ -87,6 +89,10 @@ export const accountsApi = {
     call<AuthResponse>("post", "/api/auth/login", { data }),
   demo: (account: DemoAccount = "user") => call<AuthResponse>("post", "/api/auth/demo", { data: { account } }),
   me: (token: string) => call<{ user: User }>("get", "/api/auth/me", { token }),
+  changePassword: (token: string, data: { currentPassword: string; newPassword: string }) =>
+    call<void>("put", "/api/auth/password", { token, data }),
+  deleteAccount: (token: string, password: string) =>
+    call<void>("delete", "/api/auth/me", { token, data: { password } }),
 
   listArmies: (token: string) => call<SavedArmyRecord[]>("get", "/api/armies", { token }),
   createArmy: (token: string, data: ArmyInput) =>

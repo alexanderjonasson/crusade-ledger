@@ -11,6 +11,9 @@ type AuthContextValue = {
   register: (email: string, password: string, displayName: string) => Promise<void>;
   loginAsDemo: (account?: DemoAccount) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  // Deletes the account for good, then logs out
+  deleteAccount: (password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -72,9 +75,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      if (!token) throw new Error("Not logged in");
+      await accountsApi.changePassword(token, { currentPassword, newPassword });
+    },
+    [token],
+  );
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      if (!token) throw new Error("Not logged in");
+      await accountsApi.deleteAccount(token, password);
+      await logout();
+    },
+    [token, logout],
+  );
+
   const value = useMemo(
-    () => ({ user, token, restoring, login, register, loginAsDemo, logout }),
-    [user, token, restoring, login, register, loginAsDemo, logout],
+    () => ({ user, token, restoring, login, register, loginAsDemo, logout, changePassword, deleteAccount }),
+    [user, token, restoring, login, register, loginAsDemo, logout, changePassword, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

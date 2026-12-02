@@ -1,9 +1,10 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { connectDB } from "../db";
-import { UserModel, publicUser } from "../models/user";
+import { UserModel, isDemoEmail, publicUser } from "../models/user";
+import { ArmyModel } from "../models/army";
 import { signToken } from "../lib/tokens";
 import { requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/errors";
@@ -15,14 +16,25 @@ const BCRYPT_COST = 10;
 // long whether or not the account exists.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", BCRYPT_COST);
 
+const newPassword = z.string().min(8, "Use at least 8 characters").max(128);
+
 const registerSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
-  password: z.string().min(8, "Use at least 8 characters").max(128),
+  password: newPassword,
   displayName: z.string().trim().min(2, "Use at least 2 characters").max(40),
 });
 
 const demoSchema = z.object({
   account: z.enum(DEMO_ACCOUNT_NAMES, "Unknown demo account").default("user"),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password"),
+  newPassword,
+});
+
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Enter your password to confirm"),
 });
 
 const loginSchema = z.object({
@@ -104,5 +116,58 @@ authRouter.get(
       return;
     }
     res.json({ user: publicUser(user) });
+  }),
+);
+
+// Finds the logged-in user and checks their password. Answers the request
+// itself (and returns null) when that fails.
+async function confirmPassword(req: Request, res: Response, password: string) {
+  await connectDB();
+  const user = await UserModel.findById(req.auth!.sub);
+  if (!user) {
+    res.status(401).json({ error: "Please log in" });
+    return null;
+  }
+  if (isDemoEmail(user.email)) {
+    res.status(403).json({ error: "The demo accounts are shared, so they can't be changed" });
+    return null;
+  }
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    res.status(400).json({ error: "Wrong password", details: [{ field: "password", message: "Wrong password" }] });
+    return null;
+  }
+  return user;
+}
+
+// Change the password; the current one must be given again
+authRouter.put(
+  "/password",
+  authLimiter,
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword: next } = changePasswordSchema.parse(req.body);
+    const user = await confirmPassword(req, res, currentPassword);
+    if (!user) return;
+
+    user.passwordHash = await bcrypt.hash(next, BCRYPT_COST);
+    await user.save();
+    res.status(204).end();
+  }),
+);
+
+// Delete the account and every army it saved (their share links stop
+// working too). Asks for the password so a stolen login can't do it.
+authRouter.delete(
+  "/me",
+  authLimiter,
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { password } = deleteAccountSchema.parse(req.body ?? {});
+    const user = await confirmPassword(req, res, password);
+    if (!user) return;
+
+    await ArmyModel.deleteMany({ owner: user._id });
+    await user.deleteOne();
+    res.status(204).end();
   }),
 );

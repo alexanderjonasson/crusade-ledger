@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, TextInput, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import AccountSettings from "../components/AccountSettings";
 import BackButton from "../components/BackButton";
 import ScreenBackground from "../components/ScreenBackground";
 import Skeleton from "../components/Skeleton";
@@ -392,6 +393,8 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
           </TintedCard>
         );
       })}
+
+      <AccountSettings armyCount={armies?.length ?? 0} />
     </View>
   );
 }

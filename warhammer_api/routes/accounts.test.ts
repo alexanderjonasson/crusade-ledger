@@ -62,6 +62,7 @@ describe("POST /api/auth/register", () => {
       email: "alice@example.com", // stored in lower case
       displayName: "Alice",
       role: "user",
+      isDemo: false,
     });
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
   });
@@ -308,5 +309,85 @@ describe("sharing armies", () => {
       const res = await request(app).get(`/api/shared/${encodeURIComponent(id)}`);
       expect(res.status).toBe(404);
     }
+  });
+});
+
+describe("PUT /api/auth/password", () => {
+  it("changes the password after checking the current one", async () => {
+    const token = await register();
+
+    const wrong = await request(app)
+      .put("/api/auth/password")
+      .set(auth(token))
+      .send({ currentPassword: "not my password", newPassword: "a brand new password" });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error).toBe("Wrong password");
+
+    const res = await request(app)
+      .put("/api/auth/password")
+      .set(auth(token))
+      .send({ currentPassword: alice.password, newPassword: "a brand new password" });
+    expect(res.status).toBe(204);
+
+    const oldLogin = await request(app).post("/api/auth/login").send({ email: alice.email, password: alice.password });
+    const newLogin = await request(app)
+      .post("/api/auth/login")
+      .send({ email: alice.email, password: "a brand new password" });
+    expect(oldLogin.status).toBe(401);
+    expect(newLogin.status).toBe(200);
+  });
+
+  it("needs a login and a long enough new password", async () => {
+    const token = await register();
+
+    const anonymous = await request(app)
+      .put("/api/auth/password")
+      .send({ currentPassword: alice.password, newPassword: "a brand new password" });
+    const short = await request(app)
+      .put("/api/auth/password")
+      .set(auth(token))
+      .send({ currentPassword: alice.password, newPassword: "short" });
+
+    expect(anonymous.status).toBe(401);
+    expect(short.status).toBe(400);
+    expect(short.body.details[0].field).toBe("newPassword");
+  });
+});
+
+describe("DELETE /api/auth/me", () => {
+  it("deletes the account and its armies, and the share links stop working", async () => {
+    const token = await register();
+    const bobToken = await register(bob);
+    const army = await request(app).post("/api/armies").set(auth(token)).send(sampleArmy);
+    const share = await request(app).post(`/api/armies/${army.body.id}/share`).set(auth(token));
+    await request(app).post("/api/armies").set(auth(bobToken)).send(sampleArmy);
+
+    const wrong = await request(app).delete("/api/auth/me").set(auth(token)).send({ password: "nope" });
+    expect(wrong.status).toBe(400);
+    expect(await UserModel.countDocuments()).toBe(2);
+
+    const res = await request(app).delete("/api/auth/me").set(auth(token)).send({ password: alice.password });
+    expect(res.status).toBe(204);
+
+    expect(await UserModel.exists({ email: "alice@example.com" })).toBeNull();
+    expect((await request(app).get(`/api/shared/${share.body.shareId}`)).status).toBe(404);
+    expect((await request(app).get("/api/auth/me").set(auth(token))).status).toBe(401);
+    // Bob and his army are untouched
+    expect(await ArmyModel.countDocuments()).toBe(1);
+    expect((await request(app).get("/api/armies").set(auth(bobToken))).body).toHaveLength(1);
+  });
+
+  it("refuses to change or delete the shared demo account", async () => {
+    const demo = await request(app).post("/api/auth/demo");
+    expect(demo.body.user.isDemo).toBe(true);
+
+    const del = await request(app).delete("/api/auth/me").set(auth(demo.body.token)).send({ password: "anything" });
+    const change = await request(app)
+      .put("/api/auth/password")
+      .set(auth(demo.body.token))
+      .send({ currentPassword: "anything", newPassword: "a brand new password" });
+
+    expect([del.status, change.status]).toEqual([403, 403]);
+    expect(await UserModel.countDocuments()).toBe(1);
   });
 });
