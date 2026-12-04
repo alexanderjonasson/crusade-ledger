@@ -17,7 +17,7 @@ import type { RootStackParamList } from "./src/types";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BACKGROUND = "#0f1012";
-const APP_TITLE = "Crusade Ledger – Warhammer 40K Army Builder";
+const APP_TITLE = "Crusade Ledger – Warhammer 40K army builder";
 
 // Web addresses. Only the start page and shared armies get their own URL,
 // so a share link opens straight to the army. Every other screen keeps
