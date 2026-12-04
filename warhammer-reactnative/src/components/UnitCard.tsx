@@ -1,79 +1,91 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import TintedCard from "./TintedCard";
 import { getFactionColor } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
 import type { Unit } from "../types";
+import { useEntrance, usePressScale, useStamp } from "../motion/motion";
 
 type Props = {
   unit: Unit;
   inArmy: number;
   showFaction: boolean;
+  // The card's place in the list, so the cards rise one after the other
+  index?: number;
   onOpen: () => void;
   onAdd: () => void;
   onRemove: () => void;
 };
 
-export default function UnitCard({ unit, inArmy, showFaction, onOpen, onAdd, onRemove }: Props) {
+export default function UnitCard({ unit, inArmy, showFaction, index = 0, onOpen, onAdd, onRemove }: Props) {
   const color = getFactionColor(unit.faction);
   const [hovered, setHovered] = useState(false);
+  const entrance = useEntrance(index);
+  const addPress = usePressScale(0.94);
+  const stamp = useStamp(inArmy);
 
   return (
-    <TintedCard
-      color={color}
-      strength={hovered ? 0.2 : 0.12}
-      style={[styles.card, hovered && { borderColor: withAlpha(color, 0.6) }]}>
-      <Pressable
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${unit.name}, ${unit.role}, ${unit.points} points`}
-        onHoverIn={() => setHovered(true)}
-        onHoverOut={() => setHovered(false)}
-        style={({ pressed }) => [styles.info, pressed && styles.pressed]}>
-        <View style={styles.titleRow}>
-          <Text style={styles.name} numberOfLines={2}>
-            {unit.name}
-          </Text>
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={20}
-            color={hovered ? color : "#5f5b53"}
-          />
-        </View>
-
-        <View style={styles.metaRow}>
-          <View style={[styles.roleBadge, { borderColor: withAlpha(color, 0.45) }]}>
-            <Text style={[styles.roleText, { color }]}>{unit.role}</Text>
+    <Animated.View style={entrance}>
+      <TintedCard
+        color={color}
+        strength={hovered ? 0.2 : 0.12}
+        style={[styles.card, hovered && { borderColor: withAlpha(color, 0.6) }]}>
+        <Pressable
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`${unit.name}, ${unit.role}, ${unit.points} points`}
+          onHoverIn={() => setHovered(true)}
+          onHoverOut={() => setHovered(false)}
+          style={({ pressed }) => [styles.info, pressed && styles.pressed]}>
+          <View style={styles.titleRow}>
+            <Text style={styles.name} numberOfLines={2}>
+              {unit.name}
+            </Text>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={20}
+              color={hovered ? color : "#5f5b53"}
+            />
           </View>
-          {showFaction && <Text style={styles.faction}>{unit.faction}</Text>}
+
+          <View style={styles.metaRow}>
+            <View style={[styles.roleBadge, { borderColor: withAlpha(color, 0.45) }]}>
+              <Text style={[styles.roleText, { color }]}>{unit.role}</Text>
+            </View>
+            {showFaction && <Text style={styles.faction}>{unit.faction}</Text>}
+          </View>
+
+          <Text style={[styles.points, { color }]}>
+            {unit.points}
+            <Text style={styles.pointsUnit}> pts</Text>
+          </Text>
+        </Pressable>
+
+        <View style={styles.actions}>
+          <Animated.View style={addPress.style}>
+            <Pressable
+              style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${unit.name} to army`}
+              onPressIn={addPress.onPressIn}
+              onPressOut={addPress.onPressOut}
+              onPress={onAdd}>
+              <Text style={styles.addText}>Add to Army</Text>
+            </Pressable>
+          </Animated.View>
+          <Pressable
+            style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${unit.name} from army`}
+            onPress={onRemove}>
+            <Text style={styles.removeText}>Remove</Text>
+          </Pressable>
+          {inArmy > 0 && <Animated.Text style={[styles.inArmy, { color }, stamp]}>×{inArmy} in army</Animated.Text>}
         </View>
-
-        <Text style={[styles.points, { color }]}>
-          {unit.points}
-          <Text style={styles.pointsUnit}> pts</Text>
-        </Text>
-      </Pressable>
-
-      <View style={styles.actions}>
-        <Pressable
-          style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Add ${unit.name} to army`}
-          onPress={onAdd}>
-          <Text style={styles.addText}>Add to Army</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${unit.name} from army`}
-          onPress={onRemove}>
-          <Text style={styles.removeText}>Remove</Text>
-        </Pressable>
-        {inArmy > 0 && <Text style={[styles.inArmy, { color }]}>×{inArmy} in army</Text>}
-      </View>
-    </TintedCard>
+      </TintedCard>
+    </Animated.View>
   );
 }
 

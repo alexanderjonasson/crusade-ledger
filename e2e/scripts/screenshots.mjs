@@ -13,7 +13,8 @@ const ARMY = ["Hive Tyrant", "Termagants", "Termagants", "Termagants", "Hormagau
 await withServers(async () => {
   const browser = await chromium.launch();
   const open = async (width, height) => {
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+    // Reduced motion: the cards are shown in place instead of rising in
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     await page.goto(APP);
     await page.getByText("Crusade Ledger", { exact: true }).waitFor();
     await page.waitForTimeout(1500); // fonts and faction counts
