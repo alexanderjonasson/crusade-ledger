@@ -1,6 +1,6 @@
 // Starts the test API (in-memory database) and the web build, like the
 // end-to-end tests do, for the scripts that record the README images.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,16 @@ export const API = "http://127.0.0.1:5055";
 
 function start(command, cwd, env = {}) {
   return spawn(command, { cwd, shell: true, env: { ...process.env, ...env }, stdio: "ignore" });
+}
+
+// With shell: true the process is the shell, so on Windows kill() leaves the
+// server running underneath it. taskkill /T stops the whole tree.
+function stop(child) {
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  } else {
+    child.kill();
+  }
 }
 
 async function waitFor(url) {
@@ -34,6 +44,6 @@ export async function withServers(work) {
     await waitFor(APP);
     return await work();
   } finally {
-    for (const server of servers) server.kill();
+    for (const server of servers) stop(server);
   }
 }

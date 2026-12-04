@@ -38,12 +38,15 @@ beforeEach(async () => {
 });
 
 describe("FactionsScreen", () => {
-  it("shows the totals in the hero", async () => {
+  it("shows the totals in the introduction", async () => {
     await renderFactions();
 
     expect(await screen.findByText("Crusade Ledger")).toBeOnTheScreen();
-    expect(screen.getByText("4")).toBeOnTheScreen(); // factions
-    expect(screen.getByText("24")).toBeOnTheScreen(); // units
+    expect(
+      screen.getByText(
+        "A Warhammer 40,000 army builder. Look through 4 factions and 24 units, then build an army for a 500, 1000 or 2000 point game.",
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getByText("Search all 24 units")).toBeOnTheScreen();
   });
 
@@ -88,7 +91,7 @@ describe("FactionsScreen", () => {
     });
     await renderFactions();
 
-    await fireEvent.press(await screen.findByText("Your army · 1 units · 85 / 500 pts"));
+    await fireEvent.press(await screen.findByText("Your army: 1 unit, 85 / 500 pts"));
     expect(navigation.navigate).toHaveBeenCalledWith("Army");
   });
 

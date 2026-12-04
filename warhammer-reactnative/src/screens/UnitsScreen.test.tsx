@@ -83,7 +83,7 @@ describe("UnitsScreen with every unit", () => {
     await fireEvent.press(addButtons[0]);
     await fireEvent.press(addButtons[0]);
 
-    expect(screen.getByText(/2 Units/)).toBeOnTheScreen();
+    expect(screen.getByText(/2 units/)).toBeOnTheScreen();
     expect(screen.getByText(/170 pts/)).toBeOnTheScreen();
   });
 

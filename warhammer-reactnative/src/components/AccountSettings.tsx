@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   muted: { color: COLORS.muted, fontSize: 13, lineHeight: 19 },
   divider: { height: 1, backgroundColor: COLORS.border },
   field: { gap: 6 },
-  label: { color: COLORS.faint, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  label: { color: COLORS.faint, fontSize: 12 },
   hint: { color: COLORS.faint, fontSize: 12 },
   input: {
     backgroundColor: "rgba(15,16,18,0.7)",

@@ -122,7 +122,7 @@ function Ranking({ title, empty, rows }: { title: string; empty: string; rows: R
           <View style={styles.rankText}>
             <Text style={styles.rankLabel} numberOfLines={1}>
               {i + 1}. {row.label}
-              {row.detail ? <Text style={styles.rankDetail}> · {row.detail}</Text> : null}
+              {row.detail ? <Text style={styles.rankDetail}>, {row.detail}</Text> : null}
             </Text>
             <Text style={styles.rankCount}>×{row.count}</Text>
           </View>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   tileSlot: { flexGrow: 1, flexBasis: 160 },
   tile: { padding: 14, gap: 4 },
   tileHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tileLabel: { color: COLORS.muted, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  tileLabel: { color: COLORS.muted, fontSize: 12 },
   tileValue: { color: COLORS.heading, fontSize: 26, fontWeight: "800" },
   tileDetail: { color: COLORS.faint, fontSize: 12 },
   lists: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

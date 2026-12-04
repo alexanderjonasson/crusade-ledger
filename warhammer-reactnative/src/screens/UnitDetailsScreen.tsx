@@ -151,8 +151,6 @@ const styles = StyleSheet.create({
   label: {
     color: COLORS.faint,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 1,
     marginBottom: 6,
   },
   value: {

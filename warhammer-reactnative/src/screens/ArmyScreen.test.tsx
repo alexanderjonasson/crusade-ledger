@@ -41,7 +41,7 @@ describe("ArmyScreen", () => {
     expect(await screen.findByLabelText("Boyz ×2")).toBeOnTheScreen();
     expect(screen.getByLabelText("Hive Tyrant ×1")).toBeOnTheScreen();
     expect(screen.getByText("170 pts")).toBeOnTheScreen();
-    expect(screen.getByText("3 Units • 2 datasheets")).toBeOnTheScreen();
+    expect(screen.getByText("3 units from 2 datasheets")).toBeOnTheScreen();
   });
 
   it("adds and removes one unit with the stepper", async () => {

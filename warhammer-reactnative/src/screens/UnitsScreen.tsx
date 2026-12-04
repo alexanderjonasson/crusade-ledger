@@ -137,8 +137,8 @@ export default function UnitsScreen({ navigation, route }: Props) {
               {info ? info.tagline : "Search and filter every unit in every faction."}
             </Text>
             <Text style={styles.heroStats}>
-              {units.length} units · {roles.length} roles
-              {!faction && ` · ${factions.length} factions`}
+              {units.length} units, {roles.length} roles
+              {!faction && `, ${factions.length} factions`}
             </Text>
           </View>
         </View>

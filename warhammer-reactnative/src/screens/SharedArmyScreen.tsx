@@ -83,7 +83,7 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
           {army && (
             <>
               <TintedCard color={accent} strength={0.18} style={styles.card}>
-                <Text style={styles.overline}>SHARED ARMY</Text>
+                <Text style={styles.overline}>Shared army</Text>
                 <Text style={styles.title}>{army.name}</Text>
                 <Text style={styles.muted}>
                   Built by <Text style={styles.strong}>{army.ownerName}</Text>
@@ -95,7 +95,7 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
                   <Text style={styles.limit}> pts</Text>
                 </Text>
                 <Text style={styles.muted}>
-                  {army.units.length} units · {factions.join(", ")}
+                  {army.units.length} units, {factions.join(", ")}
                 </Text>
 
                 <View style={styles.actions}>
@@ -131,7 +131,7 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
                     <View style={styles.rowInfo}>
                       <Text style={styles.rowName}>{unit.name}</Text>
                       <Text style={styles.muted}>
-                        {unit.faction} · {unit.role}
+                        {unit.faction}, {unit.role}
                       </Text>
                     </View>
                     <View style={styles.rowRight}>
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: "row" },
   loading: { gap: 12 },
   card: { padding: 22, gap: 8 },
-  overline: { color: GOLD, fontWeight: "800", letterSpacing: 3, fontSize: 12 },
+  overline: { color: GOLD, fontWeight: "700", fontSize: 14 },
   title: { color: COLORS.heading, fontFamily: DISPLAY_FONT, fontSize: 32, lineHeight: 40 },
   muted: { color: COLORS.muted, fontSize: 14 },
   strong: { color: COLORS.text, fontWeight: "700" },

@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import axios from "axios";
-import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import FactionCard from "../components/FactionCard";
 import ScreenBackground from "../components/ScreenBackground";
@@ -76,12 +75,12 @@ export default function FactionsScreen({ navigation }: Props) {
         accessibilityRole="progressbar">
         <ScreenBackground />
         <View style={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}>
-          <Skeleton height={isWide ? 380 : 440} radius={20} style={styles.skeletonHero} />
+          <Skeleton height={isWide ? 240 : 320} radius={10} style={styles.skeletonHero} />
           <Skeleton width={220} height={28} radius={8} />
           <Skeleton width="60%" height={16} radius={6} style={styles.skeletonLine} />
           <View style={styles.grid}>
             {Array.from({ length: numColumns * 2 }, (_, i) => (
-              <Skeleton key={i} width={cardWidth} height={150} radius={16} />
+              <Skeleton key={i} width={cardWidth} height={120} radius={10} />
             ))}
           </View>
         </View>
@@ -100,11 +99,8 @@ export default function FactionsScreen({ navigation }: Props) {
     );
   }
 
-  const stats = [
-    { value: factions.length, label: "Factions" },
-    { value: totalUnits, label: "Units" },
-    { value: POINT_LIMITS.length, label: "Game sizes" },
-  ];
+  // "500, 1000 or 2000"
+  const gameSizes = `${POINT_LIMITS.slice(0, -1).join(", ")} or ${POINT_LIMITS[POINT_LIMITS.length - 1]}`;
 
   return (
     <View style={styles.container}>
@@ -114,34 +110,11 @@ export default function FactionsScreen({ navigation }: Props) {
         contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
         showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <LinearGradient
-            colors={["rgba(212,175,55,0.16)", "rgba(212,175,55,0.02)", "rgba(15,16,18,0)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <MaterialCommunityIcons
-            name="sword-cross"
-            size={isWide ? 260 : 180}
-            color="rgba(212,175,55,0.06)"
-            style={styles.watermark}
-          />
-
-          <Text style={[styles.overline, !isWide && styles.overlineNarrow]}>WARHAMMER 40K ARMY BUILDER</Text>
           <Text style={[styles.title, !isWide && styles.titleNarrow]}>Crusade Ledger</Text>
           <Text style={styles.lead}>
-            Browse every faction, inspect their units and build an army that fits your
-            game&apos;s points limit.
+            A Warhammer 40,000 army builder. Look through {factions.length} factions and{" "}
+            {totalUnits} units, then build an army for a {gameSizes} point game.
           </Text>
-
-          <View style={styles.stats}>
-            {stats.map((stat) => (
-              <View key={stat.label} style={styles.stat}>
-                <Text style={styles.statValue}>{stat.value}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </View>
-            ))}
-          </View>
 
           <View style={[styles.actions, !isWide && styles.actionsNarrow]}>
             <Pressable
@@ -159,7 +132,7 @@ export default function FactionsScreen({ navigation }: Props) {
               <MaterialCommunityIcons name="sword" size={18} color={GOLD} />
               <Text style={styles.secondaryButtonText}>
                 {armyUnits.length > 0
-                  ? `Your army · ${armyUnits.length} units · ${totalPoints}${
+                  ? `Your army: ${armyUnits.length} ${armyUnits.length === 1 ? "unit" : "units"}, ${totalPoints}${
                       pointLimit !== null ? ` / ${pointLimit}` : ""
                     } pts`
                   : "Open the army builder"}
@@ -176,7 +149,7 @@ export default function FactionsScreen({ navigation }: Props) {
                 color={GOLD}
               />
               <Text style={styles.secondaryButtonText}>
-                {user ? `My armies · ${user.displayName}` : "Log in to save armies"}
+                {user ? "My armies" : "Log in to save armies"}
               </Text>
             </Pressable>
 
@@ -220,7 +193,7 @@ export default function FactionsScreen({ navigation }: Props) {
 
         <View style={styles.footer}>
           <Text style={styles.footerStack}>
-            React Native · Expo · TypeScript · Express · MongoDB
+            Built with React Native, Expo, TypeScript, Express and MongoDB.
           </Text>
           <Pressable
             style={styles.footerLink}
@@ -261,30 +234,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   hero: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.18)",
-    paddingHorizontal: 28,
-    paddingVertical: 32,
-    overflow: "hidden",
+    paddingTop: 28,
+    paddingBottom: 12,
     marginBottom: 36,
-    backgroundColor: "rgba(19,19,22,0.7)",
-  },
-  watermark: {
-    position: "absolute",
-    right: -30,
-    top: -20,
-  },
-  overline: {
-    color: GOLD,
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 4,
-    marginBottom: 8,
-  },
-  overlineNarrow: {
-    fontSize: 11,
-    letterSpacing: 2,
   },
   title: {
     color: "#f3e7c3",
@@ -299,31 +251,9 @@ const styles = StyleSheet.create({
   },
   lead: {
     color: "#b9b2a3",
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 18,
+    lineHeight: 28,
     maxWidth: 560,
-  },
-  stats: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 28,
-    marginTop: 24,
-  },
-  stat: {
-    borderLeftWidth: 2,
-    borderLeftColor: GOLD,
-    paddingLeft: 12,
-  },
-  statValue: {
-    color: "#f3f0e8",
-    fontSize: 26,
-    fontWeight: "800",
-  },
-  statLabel: {
-    color: "#8f897c",
-    fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 1.5,
   },
   actions: {
     flexDirection: "row",
@@ -411,7 +341,6 @@ const styles = StyleSheet.create({
   footerStack: {
     color: "#8f897c",
     fontSize: 13,
-    letterSpacing: 0.5,
   },
   footerLink: {
     flexDirection: "row",

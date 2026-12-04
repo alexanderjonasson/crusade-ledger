@@ -28,7 +28,6 @@ export default function FactionCard({ name, unitCount, width, onPress }: Props) 
       style={({ pressed }) => [
         styles.card,
         { width, borderColor: hovered ? info.color : "rgba(255,255,255,0.06)" },
-        hovered && { transform: [{ translateY: -3 }], shadowColor: info.color, shadowOpacity: 0.35 },
         pressed && styles.pressed,
       ]}>
       <LinearGradient
@@ -48,6 +47,7 @@ export default function FactionCard({ name, unitCount, width, onPress }: Props) 
           <Text style={styles.tagline} numberOfLines={3}>
             {info.tagline}
           </Text>
+          <Text style={styles.count}>{unitCount} units</Text>
         </View>
 
         <MaterialCommunityIcons
@@ -56,34 +56,22 @@ export default function FactionCard({ name, unitCount, width, onPress }: Props) 
           color={hovered ? info.color : "#5f5b53"}
         />
       </View>
-
-      <View style={styles.footer}>
-        <View style={[styles.badge, { borderColor: withAlpha(info.color, 0.45) }]}>
-          <Text style={[styles.badgeText, { color: info.color }]}>{unitCount} units</Text>
-        </View>
-      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 150,
-    borderRadius: 16,
+    minHeight: 120,
+    borderRadius: 10,
     borderWidth: 1,
     backgroundColor: "#17181c",
     padding: 18,
     overflow: "hidden",
-    justifyContent: "space-between",
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    justifyContent: "center",
   },
   pressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.98 }],
   },
   row: {
     flexDirection: "row",
@@ -104,19 +92,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  footer: {
-    flexDirection: "row",
-    marginTop: 14,
-  },
-  badge: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.3,
+  count: {
+    color: "#8f897c",
+    fontSize: 13,
+    marginTop: 8,
   },
 });

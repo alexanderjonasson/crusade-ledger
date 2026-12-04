@@ -94,7 +94,7 @@ describe("AdminScreen", () => {
     await renderAdmin();
 
     expect(await screen.findByText("Boyz")).toBeOnTheScreen();
-    expect(screen.getByText("Orks · Battleline · 85 pts")).toBeOnTheScreen();
+    expect(screen.getByText("Orks, Battleline, 85 pts")).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByLabelText("Search units"), "tyrant");
     expect(screen.queryByText("Boyz")).not.toBeOnTheScreen();
@@ -124,7 +124,7 @@ describe("AdminScreen", () => {
       storeUrl: "",
     });
     expect(await screen.findByText("Added Lictor")).toBeOnTheScreen();
-    expect(screen.getByText("Tyranids · Elite · 60 pts")).toBeOnTheScreen();
+    expect(screen.getByText("Tyranids, Elite, 60 pts")).toBeOnTheScreen();
   });
 
   it("edits a unit with the form filled in", async () => {
@@ -140,7 +140,7 @@ describe("AdminScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save unit" }));
 
     expect(api.updateUnit).toHaveBeenCalledWith("t1", "1", expect.objectContaining({ points: 90 }));
-    expect(await screen.findByText("Orks · Battleline · 90 pts")).toBeOnTheScreen();
+    expect(await screen.findByText("Orks, Battleline, 90 pts")).toBeOnTheScreen();
   });
 
   it("shows the API's explanation when saving fails", async () => {
@@ -172,6 +172,6 @@ describe("AdminScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Confirm delete Boyz" }));
     expect(api.deleteUnit).toHaveBeenCalledWith("t1", "1");
     expect(await screen.findByText("Deleted Boyz")).toBeOnTheScreen();
-    expect(screen.queryByText("Orks · Battleline · 85 pts")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Orks, Battleline, 85 pts")).not.toBeOnTheScreen();
   });
 });
