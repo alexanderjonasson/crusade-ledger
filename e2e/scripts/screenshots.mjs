@@ -58,7 +58,7 @@ await withServers(async () => {
     { units: army, pointLimit: 1000 },
   );
   await page.reload();
-  await page.getByText(/^Your army · /).click();
+  await page.getByText(/^Your army: /).click();
   await page.getByLabel("Army status: Battle-ready").waitFor();
   await save(page, "army-builder.png");
 

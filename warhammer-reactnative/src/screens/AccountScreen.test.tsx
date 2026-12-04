@@ -150,7 +150,7 @@ describe("AccountScreen when logged in", () => {
     await renderLoggedIn();
 
     expect(api.me).toHaveBeenCalledWith("t1");
-    expect(screen.getByText("170 / 500 pts · 2 units")).toBeOnTheScreen();
+    expect(screen.getByText("170 / 500 pts, 2 units")).toBeOnTheScreen();
   });
 
   it("opens an army in the army builder", async () => {

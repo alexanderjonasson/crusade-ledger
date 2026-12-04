@@ -85,7 +85,7 @@ export default function ArmyScreen({ navigation }: Props) {
 
         <Text style={styles.title}>Army Builder</Text>
         <Text style={styles.subtitle}>
-          {linkedArmy ? linkedArmy.name : "Manage your selected units"}
+          {linkedArmy ? linkedArmy.name : "Your army, checked against the game size"}
         </Text>
 
         <View style={styles.totals}>
@@ -95,7 +95,7 @@ export default function ArmyScreen({ navigation }: Props) {
             <Text style={styles.limit}> pts</Text>
           </Text>
           <Text style={styles.unitCount}>
-            {armyUnits.length} Units • {groupedUnits.length} datasheets
+            {armyUnits.length} {armyUnits.length === 1 ? "unit" : "units"} from {groupedUnits.length} {groupedUnits.length === 1 ? "datasheet" : "datasheets"}
           </Text>
         </View>
 
@@ -178,7 +178,7 @@ export default function ArmyScreen({ navigation }: Props) {
                   <Text style={[styles.rowCount, { color }]}>×{count}</Text>
                 </View>
                 <Text style={styles.rowMeta}>
-                  {item.faction} · {item.role}
+                  {item.faction}, {item.role}
                 </Text>
                 {tooMany && (
                   <Text style={styles.rowWarning}>Max {maxCopies(item.role)} per army (Rule of Three)</Text>
@@ -300,8 +300,6 @@ const styles = StyleSheet.create({
   limitLabel: {
     color: COLORS.faint,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: 1,
     marginRight: 4,
   },
   heroActions: {

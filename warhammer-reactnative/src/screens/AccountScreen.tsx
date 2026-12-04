@@ -342,7 +342,7 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
               </View>
               <Text style={styles.armyMeta}>
                 {army.totalPoints}
-                {army.pointLimit !== null ? ` / ${army.pointLimit}` : ""} pts · {army.units.length} units
+                {army.pointLimit !== null ? ` / ${army.pointLimit}` : ""} pts, {army.units.length} units
               </Text>
               <Text style={styles.armyDate}>Updated {new Date(army.updatedAt).toLocaleDateString()}</Text>
               <View style={styles.shareRow}>
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   tabText: { color: COLORS.faint, fontWeight: "700" },
   tabTextActive: { color: GOLD },
   field: { gap: 6 },
-  label: { color: COLORS.faint, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  label: { color: COLORS.faint, fontSize: 12 },
   input: {
     backgroundColor: "rgba(15,16,18,0.7)",
     borderWidth: 1,

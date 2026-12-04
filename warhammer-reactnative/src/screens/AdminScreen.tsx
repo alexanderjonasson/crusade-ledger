@@ -171,7 +171,6 @@ export default function AdminScreen({ navigation }: Props) {
           </View>
 
           <TintedCard color={GOLD} strength={0.16} style={styles.card}>
-            <Text style={styles.overline}>ADMIN</Text>
             <Text style={styles.title}>Manage Units</Text>
             <Text style={styles.muted}>
               See how the app is used, and add, edit or delete units. Unit changes are live for everyone
@@ -284,7 +283,7 @@ export default function AdminScreen({ navigation }: Props) {
               <View style={styles.rowInfo}>
                 <Text style={styles.rowName}>{unit.name}</Text>
                 <Text style={styles.muted}>
-                  {unit.faction} · {unit.role} · {unit.points} pts
+                  {unit.faction}, {unit.role}, {unit.points} pts
                 </Text>
               </View>
               <Pressable
@@ -333,12 +332,11 @@ const styles = StyleSheet.create({
   box: { width: "100%", maxWidth: 820, gap: 12 },
   topRow: { flexDirection: "row" },
   card: { padding: 22, gap: 10 },
-  overline: { color: GOLD, fontWeight: "800", letterSpacing: 3, fontSize: 12 },
   title: { color: COLORS.heading, fontFamily: DISPLAY_FONT, fontSize: 30, lineHeight: 38 },
   sectionTitle: { color: COLORS.heading, fontFamily: HEADING_FONT, fontSize: 20, marginTop: 8 },
   formTitle: { color: COLORS.heading, fontFamily: HEADING_FONT, fontSize: 22 },
   muted: { color: COLORS.muted, fontSize: 14 },
-  label: { color: COLORS.faint, fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
+  label: { color: COLORS.faint, fontSize: 12 },
   hint: { color: COLORS.faint, fontSize: 12 },
   field: { gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

@@ -17,9 +17,9 @@ export default function ArmySummary({ onOpenArmy }: { onOpenArmy: () => void }) 
       <View style={styles.left}>
         <MaterialCommunityIcons name="sword" size={22} color={GOLD} />
         <View>
-          <Text style={styles.label}>Current Army And Points</Text>
+          <Text style={styles.label}>Current army</Text>
           <Text style={styles.value}>
-            {armyUnits.length} Units •{" "}
+            {armyUnits.length} {armyUnits.length === 1 ? "unit" : "units"},{" "}
             <Text style={overLimit && styles.overLimit}>
               {totalPoints}
               {pointLimit !== null && ` / ${pointLimit}`} pts

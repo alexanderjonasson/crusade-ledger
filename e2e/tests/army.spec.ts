@@ -27,5 +27,5 @@ test("build an army and fix what the army check finds", async ({ page }) => {
 
   // The army is kept after a reload (which opens the start page)
   await page.reload();
-  await expect(page.getByText(/^Your army · 6 units · 505 \/ 500 pts/)).toBeVisible();
+  await expect(page.getByText(/^Your army: 6 units, 505 \/ 500 pts/)).toBeVisible();
 });
