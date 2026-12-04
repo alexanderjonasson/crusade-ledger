@@ -113,7 +113,6 @@ export default function FactionsScreen({ navigation }: Props) {
         style={styles.scroll}
         contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
         showsVerticalScrollIndicator={false}>
-        {/* Hero */}
         <View style={styles.hero}>
           <LinearGradient
             colors={["rgba(212,175,55,0.16)", "rgba(212,175,55,0.02)", "rgba(15,16,18,0)"]}
@@ -219,7 +218,6 @@ export default function FactionsScreen({ navigation }: Props) {
           </View>
         ))}
 
-        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerStack}>
             React Native · Expo · TypeScript · Express · MongoDB
