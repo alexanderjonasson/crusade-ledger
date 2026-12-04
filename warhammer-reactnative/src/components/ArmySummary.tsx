@@ -1,21 +1,25 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import TintedCard from "./TintedCard";
 import { useArmy } from "../context/ArmyContext";
 import { isOverLimit } from "../logic/army";
 import { GOLD } from "../theme/factions";
 import { COLORS } from "../theme/colors";
+import { useStamp } from "../motion/motion";
 
 // The "current army" bar shown at the top of the units screen
 export default function ArmySummary({ onOpenArmy }: { onOpenArmy: () => void }) {
   const { armyUnits, totalPoints, pointLimit } = useArmy();
   const overLimit = isOverLimit(totalPoints, pointLimit);
+  const stamp = useStamp(totalPoints);
 
   return (
     <TintedCard color={GOLD} strength={0.1} style={styles.summary}>
       <View style={styles.left}>
-        <MaterialCommunityIcons name="sword" size={22} color={GOLD} />
+        <Animated.View style={stamp}>
+          <MaterialCommunityIcons name="sword" size={22} color={GOLD} />
+        </Animated.View>
         <View>
           <Text style={styles.label}>Current army</Text>
           <Text style={styles.value}>

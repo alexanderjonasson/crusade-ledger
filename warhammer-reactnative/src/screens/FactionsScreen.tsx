@@ -11,6 +11,7 @@ import {
 import axios from "axios";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import FactionCard from "../components/FactionCard";
+import DrawnLine from "../components/DrawnLine";
 import ScreenBackground from "../components/ScreenBackground";
 import Skeleton from "../components/Skeleton";
 import { useArmy } from "../context/ArmyContext";
@@ -167,20 +168,21 @@ export default function FactionsScreen({ navigation }: Props) {
         </View>
 
         {/* Factions grouped by allegiance */}
-        {sections.map(({ allegiance, factions: members }) => (
+        {sections.map(({ allegiance, factions: members }, sectionIndex) => (
           <View key={allegiance.name} style={styles.section}>
             <View style={styles.sectionHeader}>
               <MaterialCommunityIcons name={allegiance.icon} size={22} color={GOLD} />
               <Text style={styles.sectionTitle}>{allegiance.name}</Text>
-              <View style={styles.sectionLine} />
+              <DrawnLine style={styles.sectionLine} delay={200 + sectionIndex * 150} />
               <Text style={styles.sectionCount}>{members.length} factions</Text>
             </View>
             <Text style={styles.sectionDescription}>{allegiance.description}</Text>
 
             <View style={styles.grid}>
-              {members.map((faction) => (
+              {members.map((faction, i) => (
                 <FactionCard
                   key={faction.name}
+                  index={sectionIndex * 3 + i}
                   name={faction.name}
                   unitCount={faction.unitCount}
                   width={cardWidth}

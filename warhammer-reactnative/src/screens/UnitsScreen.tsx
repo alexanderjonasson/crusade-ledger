@@ -208,11 +208,12 @@ export default function UnitsScreen({ navigation, route }: Props) {
         columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={styles.cell}>
             {item && (
               <UnitCard
                 unit={item}
+                index={index}
                 showFaction={!faction}
                 inArmy={armyUnits.filter((unit) => unit.id === item._id).length}
                 onOpen={() =>
