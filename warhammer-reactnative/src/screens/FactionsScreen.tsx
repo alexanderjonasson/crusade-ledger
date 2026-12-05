@@ -106,7 +106,7 @@ export default function FactionsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScreenBackground embers />
+      <ScreenBackground />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
