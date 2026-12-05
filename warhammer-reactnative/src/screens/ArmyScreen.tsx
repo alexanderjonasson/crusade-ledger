@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable, ScrollView, useWindowDimensions } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useArmy } from "../context/ArmyContext";
@@ -21,6 +21,9 @@ import type { RootStackParamList } from "../types";
 type Props = NativeStackScreenProps<RootStackParamList, "Army">;
 
 const CONTENT_MAX_WIDTH = 900;
+// From this width the summary sits beside the units instead of above them
+const WIDE_BREAKPOINT = 1100;
+const WIDE_MAX_WIDTH = 1360;
 
 export default function ArmyScreen({ navigation }: Props) {
   const {
@@ -35,6 +38,7 @@ export default function ArmyScreen({ navigation }: Props) {
   } = useArmy();
 
   const [copied, setCopied] = useState(false);
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
 
   // Show "Copied!" for a moment after copying the list
   useEffect(() => {
@@ -138,77 +142,93 @@ export default function ArmyScreen({ navigation }: Props) {
     </View>
   );
 
+  const list = (
+    <FlatList
+      data={groupedUnits}
+      keyExtractor={(item) => item.id}
+      ListHeaderComponent={wide ? undefined : header}
+      ListEmptyComponent={
+        <View style={styles.emptyState}>
+          <MaterialCommunityIcons name="sword-cross" size={48} color={withAlpha(GOLD, 0.5)} />
+          <Text style={styles.emptyText}>No units added yet</Text>
+          <Text style={styles.emptySub}>Pick a faction and add units to start building.</Text>
+          <Pressable
+            style={({ pressed }) => [styles.browseButton, pressed && { opacity: 0.85 }]}
+            onPress={() => navigation.navigate("Factions")}>
+            <Text style={styles.browseText}>Browse factions</Text>
+          </Pressable>
+        </View>
+      }
+      style={styles.list}
+      contentContainerStyle={wide ? styles.listContentWide : styles.listContent}
+      showsVerticalScrollIndicator={false}
+      renderItem={({ item }) => {
+        const color = getFactionColor(item.faction);
+        const { count, ...unit } = item;
+        const tooMany = count > maxCopies(item.role);
+
+        return (
+          <TintedCard color={color} style={styles.row}>
+            <FactionEmblem faction={item.faction} size={46} />
+
+            <View style={styles.rowInfo}>
+              <View style={styles.rowTitle} accessible accessibilityLabel={`${item.name} ×${count}`}>
+                <Text style={styles.rowName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                {/* Plain font, so "x1" can't be read as the Roman numeral XI */}
+                <Text style={[styles.rowCount, { color }]}>×{count}</Text>
+              </View>
+              <Text style={styles.rowMeta}>
+                {item.faction}, {item.role}
+              </Text>
+              {tooMany && (
+                <Text style={styles.rowWarning}>Max {maxCopies(item.role)} per army (Rule of Three)</Text>
+              )}
+            </View>
+
+            <View style={styles.rowRight}>
+              <Text style={[styles.rowPoints, { color }]}>{item.points * count} pts</Text>
+              <View style={[styles.stepper, { borderColor: withAlpha(color, 0.5) }]}>
+                <Pressable
+                  onPress={() => removeUnit(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove one ${item.name}`}
+                  style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
+                  <MaterialCommunityIcons name="minus" size={18} color={color} />
+                </Pressable>
+                <Text style={styles.stepCount}>{count}</Text>
+                <Pressable
+                  onPress={() => addUnit(unit)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add one ${item.name}`}
+                  style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
+                  <MaterialCommunityIcons name="plus" size={18} color={color} />
+                </Pressable>
+              </View>
+            </View>
+          </TintedCard>
+        );
+      }}
+    />
+  );
+
   return (
     <View style={styles.container}>
       <ScreenBackground accent={overLimit ? COLORS.danger : GOLD} />
-      <FlatList
-        data={groupedUnits}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="sword-cross" size={48} color={withAlpha(GOLD, 0.5)} />
-            <Text style={styles.emptyText}>No units added yet</Text>
-            <Text style={styles.emptySub}>Pick a faction and add units to start building.</Text>
-            <Pressable
-              style={({ pressed }) => [styles.browseButton, pressed && { opacity: 0.85 }]}
-              onPress={() => navigation.navigate("Factions")}>
-              <Text style={styles.browseText}>Browse factions</Text>
-            </Pressable>
-          </View>
-        }
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => {
-          const color = getFactionColor(item.faction);
-          const { count, ...unit } = item;
-          const tooMany = count > maxCopies(item.role);
-
-          return (
-            <TintedCard color={color} style={styles.row}>
-              <FactionEmblem faction={item.faction} size={46} />
-
-              <View style={styles.rowInfo}>
-                <View style={styles.rowTitle} accessible accessibilityLabel={`${item.name} ×${count}`}>
-                  <Text style={styles.rowName} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  {/* Plain font, so "x1" can't be read as the Roman numeral XI */}
-                  <Text style={[styles.rowCount, { color }]}>×{count}</Text>
-                </View>
-                <Text style={styles.rowMeta}>
-                  {item.faction}, {item.role}
-                </Text>
-                {tooMany && (
-                  <Text style={styles.rowWarning}>Max {maxCopies(item.role)} per army (Rule of Three)</Text>
-                )}
-              </View>
-
-              <View style={styles.rowRight}>
-                <Text style={[styles.rowPoints, { color }]}>{item.points * count} pts</Text>
-                <View style={[styles.stepper, { borderColor: withAlpha(color, 0.5) }]}>
-                  <Pressable
-                    onPress={() => removeUnit(item.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove one ${item.name}`}
-                    style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
-                    <MaterialCommunityIcons name="minus" size={18} color={color} />
-                  </Pressable>
-                  <Text style={styles.stepCount}>{count}</Text>
-                  <Pressable
-                    onPress={() => addUnit(unit)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add one ${item.name}`}
-                    style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
-                    <MaterialCommunityIcons name="plus" size={18} color={color} />
-                  </Pressable>
-                </View>
-              </View>
-            </TintedCard>
-          );
-        }}
-      />
+      {wide ? (
+        <View style={styles.columns}>
+          <ScrollView
+            style={styles.sidebar}
+            contentContainerStyle={styles.sidebarContent}
+            showsVerticalScrollIndicator={false}>
+            {header}
+          </ScrollView>
+          {list}
+        </View>
+      ) : (
+        list
+      )}
     </View>
   );
 }
@@ -219,7 +239,29 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
+  },
+  columns: {
+    flex: 1,
+    flexDirection: "row",
     width: "100%",
+    maxWidth: WIDE_MAX_WIDTH,
+    alignSelf: "center",
+    paddingHorizontal: 28,
+    gap: 28,
+  },
+  sidebar: {
+    width: 440,
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  sidebarContent: {
+    paddingTop: 12,
+    paddingBottom: 30,
+  },
+  listContentWide: {
+    paddingTop: 12,
+    paddingBottom: 30,
+    gap: 12,
   },
   listContent: {
     width: "100%",
