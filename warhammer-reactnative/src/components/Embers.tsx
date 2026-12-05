@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { NavigationContext } from "@react-navigation/native";
 import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../motion/motion";
 import { GOLD } from "../theme/factions";
@@ -11,7 +12,8 @@ const EMBERS = Array.from({ length: 48 }, (_, i) => ({
   left: ((i * 37) % 100) / 100,
   size: 3 + (i % 4),
   duration: 9000 + ((i * 1300) % 7000),
-  delay: (i * 830) % 9000,
+  // Where in its rise each ember starts, so the screen is full from the start
+  phase: (i * 0.37) % 1,
   drift: (i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 4),
 }));
 
@@ -20,7 +22,10 @@ const EMBERS = Array.from({ length: 48 }, (_, i) => ({
 export default function Embers({ color = GOLD }: { color?: string }) {
   const reduced = useReducedMotion();
   const { width, height } = useWindowDimensions();
-  if (reduced) return null;
+  const focused = useScreenFocused();
+  // Screens further back in the stack stay mounted, so only the one on
+  // show animates its embers
+  if (reduced || !focused) return null;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -31,21 +36,50 @@ export default function Embers({ color = GOLD }: { color?: string }) {
   );
 }
 
+// Like useIsFocused, but also works outside a navigator (as in the tests)
+function useScreenFocused() {
+  const navigation = useContext(NavigationContext);
+  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => {
+    if (!navigation) return;
+    const offFocus = navigation.addListener("focus", () => setFocused(true));
+    const offBlur = navigation.addListener("blur", () => setFocused(false));
+    return () => {
+      offFocus();
+      offBlur();
+    };
+  }, [navigation]);
+  return focused;
+}
+
 type EmberProps = (typeof EMBERS)[number] & { width: number; height: number; color: string };
 
-function Ember({ left, size, duration, delay, drift, width, height, color }: EmberProps) {
+function Ember({ left, size, duration, phase, drift, width, height, color }: EmberProps) {
   const progress = useRef(new Animated.Value(0)).current;
 
+  // Finish the first rise from the ember's phase, then rise from the bottom
+  // forever. No pause between rises, so the sparks never stop.
   useEffect(() => {
     const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(progress, { toValue: 1, duration, easing: Easing.linear, useNativeDriver }),
-      ]),
+      Animated.timing(progress, { toValue: 1, duration, easing: Easing.linear, useNativeDriver }),
     );
-    loop.start();
-    return () => loop.stop();
-  }, [delay, duration, progress]);
+    progress.setValue(phase);
+    const first = Animated.timing(progress, {
+      toValue: 1,
+      duration: duration * (1 - phase),
+      easing: Easing.linear,
+      useNativeDriver,
+    });
+    first.start(({ finished }) => {
+      if (!finished) return;
+      progress.setValue(0);
+      loop.start();
+    });
+    return () => {
+      first.stop();
+      loop.stop();
+    };
+  }, [phase, duration, progress]);
 
   return (
     <Animated.View

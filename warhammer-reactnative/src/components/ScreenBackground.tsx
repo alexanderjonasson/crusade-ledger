@@ -7,8 +7,8 @@ import Embers from "./Embers";
 
 // A soft glow behind a screen's content, in gold or a faction's colour,
 // so the page is never just a flat black background. The sides darken
-// towards the edge of the screen, and with embers sparks rise behind it.
-export default function ScreenBackground({ accent = GOLD, embers = false }: { accent?: string; embers?: boolean }) {
+// towards the edge of the screen, and sparks in the same colour rise behind it.
+export default function ScreenBackground({ accent = GOLD, embers = true }: { accent?: string; embers?: boolean }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.background }]} />
