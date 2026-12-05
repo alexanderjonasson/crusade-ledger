@@ -4,7 +4,7 @@
 
 A Warhammer 40K army builder for Android, iOS and the web. Browse around 250 units from 19 factions, put an army together with a running points total, and the app tells you if it's legal under the matched play rules.
 
-**[Live demo](https://crusade-ledger.vercel.app)** · **[Android APK](https://github.com/alexanderjonasson/crusade-ledger/releases/latest/download/crusade-ledger.apk)** · **[API](https://warhammer-army-builder-api.vercel.app/api/units)**
+Try the **[live demo](https://crusade-ledger.vercel.app)**, install the **[Android APK](https://github.com/alexanderjonasson/crusade-ledger/releases/latest/download/crusade-ledger.apk)** or call the **[API](https://warhammer-army-builder-api.vercel.app/api/units)** directly.
 
 To try accounts without signing up, press *Log in to save armies* and pick **Demo user** or **Demo admin**. The demo resets every night.
 
