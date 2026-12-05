@@ -19,7 +19,7 @@ To try accounts without signing up, press *Log in to save armies* and pick **Dem
 
 ## What it does
 
-Search and filter units by faction, role or keyword, and add them to an army for a 500, 1000 or 2000 point game. The army check looks for a Warlord, the Rule of Three, a single faction and the points limit, and explains what's wrong instead of just saying no. The army is saved on the device, can be copied as a text list for a forum or chat, and with an account it can be saved, opened on another device and shared with a public link.
+Search and filter units by faction, role or keyword, and add them to an army for a 500, 1000 or 2000 point game. The army check looks for a Warlord, the Rule of Three, a single faction and the points limit, and explains what's wrong instead of just saying no. The army is saved on the device, can be copied as a text list for a forum or chat, and with an account it can be saved, opened on another device and shared with a public link. On a wide screen the army check and points stay beside the units instead of scrolling away above them.
 
 Admins can add, edit and remove units in the app and see simple statistics: users, saved armies and the most picked units.
 
