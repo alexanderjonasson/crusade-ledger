@@ -25,12 +25,13 @@ import type { Faction, RootStackParamList } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Factions">;
 
-const CONTENT_MAX_WIDTH = 1240;
+const CONTENT_MAX_WIDTH = 1560;
 const PADDING = 20;
 const GAP = 16;
 const REPO_URL = "https://github.com/alexanderjonasson/crusade-ledger";
 
 function getColumns(width: number) {
+  if (width > 1440) return 4;
   if (width > 1000) return 3;
   if (width > 640) return 2;
   return 1;
@@ -105,7 +106,7 @@ export default function FactionsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScreenBackground />
+      <ScreenBackground embers />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { maxWidth: CONTENT_MAX_WIDTH }]}
