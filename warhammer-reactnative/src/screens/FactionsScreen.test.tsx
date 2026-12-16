@@ -70,6 +70,12 @@ describe("FactionsScreen", () => {
     expect(screen.getByText("Warriors of the 41st millennium.")).toBeOnTheScreen();
   });
 
+  it("lets a long faction name wrap to a second line instead of cutting it off", async () => {
+    await renderFactions();
+
+    expect((await screen.findByText("Space Marines")).props.numberOfLines).toBe(2);
+  });
+
   it("opens a faction's units", async () => {
     await renderFactions();
     await fireEvent.press(await screen.findByRole("button", { name: "Tyranids, 6 units" }));
