@@ -49,7 +49,8 @@ export default function FactionCard({ name, unitCount, width, index = 0, onPress
           <FactionEmblem faction={name} />
 
           <View style={styles.text}>
-            <Text style={styles.name} numberOfLines={1}>
+            {/* Two lines: names like "Adeptus Custodes" don't fit one line in three columns */}
+            <Text style={styles.name} numberOfLines={2}>
               {name}
             </Text>
             <Text style={styles.tagline} numberOfLines={3}>
