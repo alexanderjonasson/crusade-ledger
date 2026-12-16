@@ -247,8 +247,8 @@ describe("Account settings", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Account settings" }));
   }
 
-  it("changes the password", async () => {
-    api.changePassword.mockResolvedValue(undefined);
+  it("changes the password and keeps the login with the new token", async () => {
+    api.changePassword.mockResolvedValue({ token: "t2" });
     await openSettings();
 
     await fireEvent.changeText(screen.getByLabelText("Current password"), "old password");
@@ -260,6 +260,8 @@ describe("Account settings", () => {
       newPassword: "a new password",
     });
     expect(await screen.findByText("Password changed")).toBeOnTheScreen();
+    // The server ended the old login, so the new token must replace it
+    expect(await SecureStore.getItemAsync("warhammer-army-builder.token")).toBe("t2");
   });
 
   it("asks twice and for the password before deleting the account, then logs out", async () => {

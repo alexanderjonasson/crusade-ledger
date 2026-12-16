@@ -87,7 +87,10 @@ authRouter.post(
       res.status(401).json({ error: "Wrong email or password" });
       return;
     }
-    res.json({ token: signToken({ sub: String(user._id), role: user.role }), user: publicUser(user) });
+    res.json({
+      token: signToken({ sub: String(user._id), role: user.role, ver: user.tokenVersion }),
+      user: publicUser(user),
+    });
   }),
 );
 
@@ -139,7 +142,8 @@ async function confirmPassword(req: Request, res: Response, password: string) {
   return user;
 }
 
-// Change the password; the current one must be given again
+// Change the password; the current one must be given again. Every other
+// login of the account ends, and this one gets a fresh token.
 authRouter.put(
   "/password",
   authLimiter,
@@ -150,8 +154,9 @@ authRouter.put(
     if (!user) return;
 
     user.passwordHash = await bcrypt.hash(next, BCRYPT_COST);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
-    res.status(204).end();
+    res.json({ token: signToken({ sub: String(user._id), role: user.role, ver: user.tokenVersion }) });
   }),
 );
 

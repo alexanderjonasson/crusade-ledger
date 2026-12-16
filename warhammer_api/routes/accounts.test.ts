@@ -327,7 +327,7 @@ describe("PUT /api/auth/password", () => {
       .put("/api/auth/password")
       .set(auth(token))
       .send({ currentPassword: alice.password, newPassword: "a brand new password" });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
 
     const oldLogin = await request(app).post("/api/auth/login").send({ email: alice.email, password: alice.password });
     const newLogin = await request(app)
@@ -335,6 +335,21 @@ describe("PUT /api/auth/password", () => {
       .send({ email: alice.email, password: "a brand new password" });
     expect(oldLogin.status).toBe(401);
     expect(newLogin.status).toBe(200);
+  });
+
+  it("ends every older login and hands back a new token", async () => {
+    const token = await register();
+    const otherDevice = (await request(app).post("/api/auth/login").send(alice)).body.token as string;
+
+    const res = await request(app)
+      .put("/api/auth/password")
+      .set(auth(token))
+      .send({ currentPassword: alice.password, newPassword: "a brand new password" });
+
+    expect(res.status).toBe(200);
+    expect((await request(app).get("/api/auth/me").set(auth(res.body.token))).status).toBe(200);
+    expect((await request(app).get("/api/armies").set(auth(token))).status).toBe(401);
+    expect((await request(app).get("/api/armies").set(auth(otherDevice))).status).toBe(401);
   });
 
   it("needs a login and a long enough new password", async () => {
@@ -372,6 +387,8 @@ describe("DELETE /api/auth/me", () => {
     expect(await UserModel.exists({ email: "alice@example.com" })).toBeNull();
     expect((await request(app).get(`/api/shared/${share.body.shareId}`)).status).toBe(404);
     expect((await request(app).get("/api/auth/me").set(auth(token))).status).toBe(401);
+    // The old token can no longer save armies for the deleted account
+    expect((await request(app).post("/api/armies").set(auth(token)).send(sampleArmy)).status).toBe(401);
     // Bob and his army are untouched
     expect(await ArmyModel.countDocuments()).toBe(1);
     expect((await request(app).get("/api/armies").set(auth(bobToken))).body).toHaveLength(1);
