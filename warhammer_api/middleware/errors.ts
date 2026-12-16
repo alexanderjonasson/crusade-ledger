@@ -23,6 +23,17 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
+  // Thrown by express.json() for a body it can't read: the client's fault, not ours
+  const type = (err as { type?: unknown } | null)?.type;
+  if (type === "entity.parse.failed") {
+    res.status(400).json({ error: "The request body is not valid JSON" });
+    return;
+  }
+  if (type === "entity.too.large") {
+    res.status(413).json({ error: "The request body is too large" });
+    return;
+  }
+
   console.error("Request failed:", err);
   res.status(500).json({ error: "Something went wrong" });
 }

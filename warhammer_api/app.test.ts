@@ -137,3 +137,25 @@ describe("GET /api/factions", () => {
     expect(res.body).toEqual({ error: "Could not fetch factions" });
   });
 });
+
+describe("request bodies the JSON parser rejects", () => {
+  it("answers broken JSON with 400 instead of a server error", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send('{"email": "a@b.se",');
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "The request body is not valid JSON" });
+  });
+
+  it("answers a body over the size limit with 413", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ padding: "x".repeat(200_000) }));
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: "The request body is too large" });
+  });
+});
