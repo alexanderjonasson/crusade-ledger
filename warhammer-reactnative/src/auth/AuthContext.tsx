@@ -78,7 +78,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       if (!token) throw new Error("Not logged in");
-      await accountsApi.changePassword(token, { currentPassword, newPassword });
+      const { token: newToken } = await accountsApi.changePassword(token, { currentPassword, newPassword });
+      await setToken(newToken);
+      setTokenState(newToken);
     },
     [token],
   );

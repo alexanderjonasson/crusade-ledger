@@ -14,17 +14,24 @@ declare global {
 }
 
 // Lets the request through only with a valid "Authorization: Bearer <token>"
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+// whose account still exists and whose password has not changed since.
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? "";
   const [scheme, token] = header.split(" ");
   const payload = scheme === "Bearer" && token ? verifyToken(token) : null;
 
-  if (!payload) {
-    res.status(401).json({ error: "Please log in" });
-    return;
+  try {
+    if (payload) await connectDB();
+    const user = payload ? await UserModel.findById(payload.sub).select("tokenVersion") : null;
+    if (!payload || !user || (user.tokenVersion ?? 0) !== payload.ver) {
+      res.status(401).json({ error: "Please log in" });
+      return;
+    }
+    req.auth = payload;
+    next();
+  } catch (err) {
+    next(err);
   }
-  req.auth = payload;
-  next();
 }
 
 // Use after requireAuth. The role is read from the database on every

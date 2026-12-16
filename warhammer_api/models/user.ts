@@ -20,6 +20,8 @@ export interface User {
   passwordHash: string;
   displayName: string;
   role: UserRole;
+  // Raised when the password changes, which ends every login made before
+  tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +32,7 @@ const userSchema = new mongoose.Schema<User>(
     passwordHash: { type: String, required: true },
     displayName: { type: String, required: true, trim: true, maxlength: 40 },
     role: { type: String, enum: USER_ROLES, default: "user" },
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true, versionKey: false },
 );

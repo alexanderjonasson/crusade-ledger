@@ -51,7 +51,7 @@ flowchart LR
 | GET | `/api/units/:id` | | One unit |
 | POST | `/api/auth/register`, `/login`, `/demo` | | Returns a JWT and the user |
 | GET / DELETE | `/api/auth/me` | user | The user, or delete the account and its armies |
-| PUT | `/api/auth/password` | user | Change the password |
+| PUT | `/api/auth/password` | user | Change the password; ends other logins and returns a new token |
 | GET / POST | `/api/armies` | user | List or save armies |
 | GET / PUT / DELETE | `/api/armies/:id` | user | One of your armies |
 | POST / DELETE | `/api/armies/:id/share` | user | Turn the public link on or off |

@@ -89,8 +89,9 @@ export const accountsApi = {
     call<AuthResponse>("post", "/api/auth/login", { data }),
   demo: (account: DemoAccount = "user") => call<AuthResponse>("post", "/api/auth/demo", { data: { account } }),
   me: (token: string) => call<{ user: User }>("get", "/api/auth/me", { token }),
+  // The server ends every older login, so the reply carries a new token
   changePassword: (token: string, data: { currentPassword: string; newPassword: string }) =>
-    call<void>("put", "/api/auth/password", { token, data }),
+    call<{ token: string }>("put", "/api/auth/password", { token, data }),
   deleteAccount: (token: string, password: string) =>
     call<void>("delete", "/api/auth/me", { token, data: { password } }),
 
