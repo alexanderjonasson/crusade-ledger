@@ -85,7 +85,8 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
 
           <Pressable
             style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && { opacity: 0.85 }]}
-            onPress={() => addUnit({ id, name, faction, role, points })}>
+            onPress={() => addUnit({ id, name, faction, role, points })}
+            accessibilityRole="button">
             <MaterialCommunityIcons name="plus" size={20} color="#0f1012" />
             <Text style={styles.addButtonText}>
               Add to Army{inArmy > 0 ? ` (${inArmy} in army)` : ""}

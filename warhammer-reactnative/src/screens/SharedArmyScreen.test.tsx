@@ -90,13 +90,13 @@ describe("SharedArmyScreen", () => {
     await renderShared();
 
     expect(await screen.findByText("This link doesn't lead to a shared army")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText("Browse factions"));
+    await fireEvent.press(screen.getByRole("button", { name: "Browse factions" }));
     expect(navigation.navigate).toHaveBeenCalledWith("Factions");
   });
 
   it("goes to the start page when opened straight from a link", async () => {
     await renderShared();
-    await fireEvent.press(await screen.findByText("← Back"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
 
     expect(navigation.goBack).not.toHaveBeenCalled();
     expect(navigation.navigate).toHaveBeenCalledWith("Factions");

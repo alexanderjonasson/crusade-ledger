@@ -66,7 +66,10 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
               <MaterialCommunityIcons name="link-variant-off" size={36} color={COLORS.danger} />
               <Text style={styles.errorTitle}>{error}</Text>
               <Text style={styles.muted}>The owner may have stopped sharing it.</Text>
-              <Pressable onPress={() => navigation.navigate("Factions")} style={styles.primaryButton}>
+              <Pressable
+                onPress={() => navigation.navigate("Factions")}
+                accessibilityRole="button"
+                style={styles.primaryButton}>
                 <Text style={styles.primaryText}>Browse factions</Text>
               </Pressable>
             </TintedCard>

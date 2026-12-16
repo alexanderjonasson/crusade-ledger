@@ -138,8 +138,15 @@ describe("UnitsScreen for one faction", () => {
 
   it("goes back to the faction list", async () => {
     await renderUnits("Orks");
-    await fireEvent.press(await screen.findByText("← Back"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
 
     expect(navigation.goBack).toHaveBeenCalled();
+  });
+
+  it("opens the army builder from the army summary", async () => {
+    await renderUnits("Orks");
+    await fireEvent.press(await screen.findByRole("button", { name: "Go to Army Builder" }));
+
+    expect(navigation.navigate).toHaveBeenCalledWith("Army");
   });
 });
