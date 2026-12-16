@@ -66,8 +66,8 @@ describe("UnitDetailsScreen", () => {
   it("adds the unit to the army and shows how many are in it", async () => {
     await renderDetails(farseer);
 
-    await fireEvent.press(screen.getByText("Add to Army"));
-    await fireEvent.press(screen.getByText(/Add to Army/));
+    await fireEvent.press(screen.getByRole("button", { name: /Add to Army$/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /Add to Army/ }));
 
     expect(screen.getByText("Add to Army (2 in army)")).toBeOnTheScreen();
   });

@@ -34,7 +34,8 @@ export default function ArmySummary({ onOpenArmy }: { onOpenArmy: () => void }) 
 
       <Pressable
         style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-        onPress={onOpenArmy}>
+        onPress={onOpenArmy}
+        accessibilityRole="button">
         <Text style={styles.buttonText}>Go to Army Builder</Text>
       </Pressable>
     </TintedCard>

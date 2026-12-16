@@ -7,7 +7,7 @@ type BackButtonProps = {
 
 export default function BackButton({ onPress }: BackButtonProps) {
   return (
-    <Pressable style={styles.backButton} onPress={onPress}>
+    <Pressable style={styles.backButton} onPress={onPress} accessibilityRole="button" accessibilityLabel="Back">
       <Text style={styles.backText}>← Back</Text>
     </Pressable>
   );
