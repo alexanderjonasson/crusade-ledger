@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import app from "../app";
+import { connectDB } from "../db";
 import { UserModel } from "../models/user";
 import { ArmyModel } from "../models/army";
 import { MAX_ARMIES_PER_USER } from "./armies";
@@ -82,6 +83,18 @@ describe("POST /api/auth/register", () => {
       .send({ ...alice, email: "ALICE@example.com" });
 
     expect(res.status).toBe(409);
+  });
+
+  it("answers 409, not 500, when two sign-ups with the same email arrive at once", async () => {
+    await connectDB();
+    await UserModel.init(); // the unique email index must exist for the race to be caught
+    const [first, second] = await Promise.all([
+      request(app).post("/api/auth/register").send(alice),
+      request(app).post("/api/auth/register").send(alice),
+    ]);
+
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    expect(await UserModel.countDocuments()).toBe(1);
   });
 
   it("explains which fields are invalid", async () => {

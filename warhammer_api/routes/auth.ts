@@ -67,7 +67,15 @@ authRouter.post(
     }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-    const user = await UserModel.create({ email, passwordHash, displayName });
+    // The check above can't stop two sign-ups racing; the unique index does
+    const user = await UserModel.create({ email, passwordHash, displayName }).catch((err) => {
+      if ((err as { code?: number }).code === 11000) return null;
+      throw err;
+    });
+    if (!user) {
+      res.status(409).json({ error: "An account with this email already exists" });
+      return;
+    }
     res.status(201).json({ token: signToken({ sub: String(user._id), role: user.role }), user: publicUser(user) });
   }),
 );
