@@ -8,7 +8,7 @@ const useNativeDriver = Platform.OS !== "web";
 
 // Fixed values instead of Math.random, so every render and every test
 // draws the same embers. The multipliers only spread them out.
-const EMBERS = Array.from({ length: 48 }, (_, i) => ({
+const EMBERS = Array.from({ length: 18 }, (_, i) => ({
   left: ((i * 37) % 100) / 100,
   size: 3 + (i % 4),
   duration: 9000 + ((i * 1300) % 7000),
@@ -92,10 +92,10 @@ function Ember({ left, size, duration, phase, drift, width, height, color }: Emb
         borderRadius: size,
         backgroundColor: color,
         shadowColor: color,
-        shadowRadius: 12,
+        shadowRadius: 6,
         shadowOpacity: 1,
         shadowOffset: { width: 0, height: 0 },
-        opacity: progress.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 0.7, 0] }),
+        opacity: progress.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 0.7, 0.45, 0] }),
         transform: [
           { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -height] }) },
           { translateX: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, drift, 0] }) },
