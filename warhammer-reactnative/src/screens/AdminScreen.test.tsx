@@ -78,7 +78,7 @@ describe("AdminScreen", () => {
     expect(screen.getByLabelText("Shared armies: 4")).toBeOnTheScreen();
     expect(screen.getByLabelText("Average army: 870 pts")).toBeOnTheScreen();
     expect(screen.getByText("Most picked units")).toBeOnTheScreen();
-    expect(screen.getByText("×41")).toBeOnTheScreen();
+    expect(screen.getByLabelText("picked 41 times")).toBeOnTheScreen();
     expect(api.adminStats).toHaveBeenCalledWith("t1");
   });
 

@@ -52,7 +52,7 @@ describe("SharedArmyScreen", () => {
     expect(await screen.findByText("Hive Fleet Kraken")).toBeOnTheScreen();
     expect(api.getSharedArmy).toHaveBeenCalledWith("abcdefghijklmnop");
     expect(screen.getByText("Alice")).toBeOnTheScreen();
-    expect(screen.getByText("×2")).toBeOnTheScreen(); // Termagants grouped
+    expect(screen.getByLabelText("2 copies")).toBeOnTheScreen(); // Termagants grouped
     expect(screen.getByText("120 pts")).toBeOnTheScreen();
   });
 

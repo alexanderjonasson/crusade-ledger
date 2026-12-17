@@ -172,7 +172,7 @@ export default function ArmyScreen({ navigation }: Props) {
             <FactionEmblem faction={item.faction} size={46} />
 
             <View style={styles.rowInfo}>
-              <View style={styles.rowTitle} accessible accessibilityLabel={`${item.name} ×${count}`}>
+              <View style={styles.rowTitle} accessible accessibilityLabel={`${item.name}, ${count} ${count === 1 ? "copy" : "copies"}`}>
                 <Text style={styles.rowName} numberOfLines={2}>
                   {item.name}
                 </Text>

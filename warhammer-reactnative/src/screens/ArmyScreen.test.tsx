@@ -38,18 +38,18 @@ describe("ArmyScreen", () => {
   it("groups identical units and shows the total against the limit", async () => {
     await renderArmy({ units: [boyz, boyz, tyrant], pointLimit: 1000 });
 
-    expect(await screen.findByLabelText("Boyz ×2")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Hive Tyrant ×1")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Boyz, 2 copies")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Hive Tyrant, 1 copy")).toBeOnTheScreen();
     expect(screen.getByText("170 pts")).toBeOnTheScreen();
     expect(screen.getByText("3 units from 2 datasheets")).toBeOnTheScreen();
   });
 
   it("adds and removes one unit with the stepper", async () => {
     await renderArmy({ units: [boyz], pointLimit: null });
-    await screen.findByLabelText("Boyz ×1");
+    await screen.findByLabelText("Boyz, 1 copy");
 
     await fireEvent.press(screen.getByLabelText("Add one Boyz"));
-    expect(screen.getByLabelText("Boyz ×2")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Boyz, 2 copies")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText("Remove one Boyz"));
     await fireEvent.press(screen.getByLabelText("Remove one Boyz"));
