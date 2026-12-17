@@ -82,7 +82,11 @@ export default function UnitCard({ unit, inArmy, showFaction, index = 0, onOpen,
             onPress={onRemove}>
             <Text style={styles.removeText}>Remove</Text>
           </Pressable>
-          {inArmy > 0 && <Animated.Text style={[styles.inArmy, { color }, stamp]}>×{inArmy} in army</Animated.Text>}
+          {inArmy > 0 && (
+            <Animated.Text style={[styles.inArmy, { color }, stamp]} accessibilityLabel={`${inArmy} in army`}>
+              ×{inArmy} in army
+            </Animated.Text>
+          )}
         </View>
       </TintedCard>
     </Animated.View>

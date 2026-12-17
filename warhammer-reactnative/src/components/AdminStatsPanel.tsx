@@ -124,7 +124,10 @@ function Ranking({ title, empty, rows }: { title: string; empty: string; rows: R
               {i + 1}. {row.label}
               {row.detail ? <Text style={styles.rankDetail}>, {row.detail}</Text> : null}
             </Text>
-            <Text style={styles.rankCount}>×{row.count}</Text>
+            {/* "×" is read out as "times" or "multiplication sign", so say it in words */}
+            <Text style={styles.rankCount} accessibilityLabel={`picked ${row.count} times`}>
+              ×{row.count}
+            </Text>
           </View>
           <View style={styles.barTrack}>
             <View

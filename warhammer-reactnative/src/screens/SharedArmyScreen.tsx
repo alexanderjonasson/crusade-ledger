@@ -138,7 +138,11 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
                       </Text>
                     </View>
                     <View style={styles.rowRight}>
-                      <Text style={[styles.rowCount, { color }]}>×{unit.count}</Text>
+                      <Text
+                        style={[styles.rowCount, { color }]}
+                        accessibilityLabel={`${unit.count} ${unit.count === 1 ? "copy" : "copies"}`}>
+                        ×{unit.count}
+                      </Text>
                       <Text style={[styles.rowPoints, { color }]}>{unit.points * unit.count} pts</Text>
                     </View>
                   </TintedCard>
