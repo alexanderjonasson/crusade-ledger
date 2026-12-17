@@ -35,7 +35,7 @@ beforeEach(async () => {
 });
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
-const lictor = { name: "Lictor", faction: "Tyranids", role: "Elite", points: 60, keywords: ["Infantry"] };
+const lictor = { name: "Lictor", faction: "Tyranids", role: "Elite" as const, points: 60, keywords: ["Infantry"] };
 
 async function demoLogin(account?: "user" | "admin") {
   const res = await request(app).post("/api/auth/demo").send(account ? { account } : {});
@@ -120,7 +120,7 @@ describe("GET /api/admin/stats", () => {
   });
 
   it("counts users, armies and the most used units and factions", async () => {
-    await UnitModel.create([lictor, { ...lictor, name: "Boyz", faction: "Orks", role: "Battleline" }]);
+    await UnitModel.create([lictor, { ...lictor, name: "Boyz", faction: "Orks", role: "Battleline" as const }]);
     const { token } = await demoLogin("admin");
     const boyz = { id: "b", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 };
     const created = await request(app)
