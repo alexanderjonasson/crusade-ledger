@@ -66,7 +66,7 @@ describe("FactionsScreen", () => {
     await renderFactions();
 
     expect(await screen.findByText(/green tide/)).toBeOnTheScreen();
-    expect(screen.getByText("9 units")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Space Marines, 9 units" })).toHaveTextContent(/9\s*units/);
     expect(screen.getByText("Warriors of the 41st millennium.")).toBeOnTheScreen();
   });
 

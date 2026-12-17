@@ -13,14 +13,14 @@ export default function ScreenBackground({ accent = GOLD, embers = true }: { acc
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.background }]} />
       <LinearGradient
-        colors={[withAlpha(accent, 0.16), withAlpha(accent, 0.04), withAlpha(accent, 0)]}
+        colors={[withAlpha(accent, 0.1), withAlpha(accent, 0.03), withAlpha(accent, 0)]}
         locations={[0, 0.35, 0.7]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <LinearGradient
-        colors={[withAlpha(accent, 0), withAlpha(accent, 0.06)]}
+        colors={[withAlpha(accent, 0), withAlpha(accent, 0.035)]}
         start={{ x: 0.3, y: 0.4 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}

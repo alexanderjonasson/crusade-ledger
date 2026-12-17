@@ -27,14 +27,12 @@ type Props = NativeStackScreenProps<RootStackParamList, "Factions">;
 
 const CONTENT_MAX_WIDTH = 1560;
 const PADDING = 20;
-const GAP = 16;
+const GAP = 40;
 const REPO_URL = "https://github.com/alexanderjonasson/crusade-ledger";
 
+// Factions are entries in a ledger: ruled rows, in two columns on wide screens
 function getColumns(width: number) {
-  if (width > 1440) return 4;
-  if (width > 1000) return 3;
-  if (width > 640) return 2;
-  return 1;
+  return width > 900 ? 2 : 1;
 }
 
 export default function FactionsScreen({ navigation }: Props) {
@@ -82,7 +80,7 @@ export default function FactionsScreen({ navigation }: Props) {
           <Skeleton width="60%" height={16} radius={6} style={styles.skeletonLine} />
           <View style={styles.grid}>
             {Array.from({ length: numColumns * 2 }, (_, i) => (
-              <Skeleton key={i} width={cardWidth} height={120} radius={10} />
+              <Skeleton key={i} width={cardWidth} height={76} radius={4} style={styles.skeletonRow} />
             ))}
           </View>
         </View>
@@ -329,10 +327,16 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 16,
   },
+  skeletonRow: {
+    marginTop: 12,
+  },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: GAP,
+    columnGap: GAP,
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(212,175,55,0.28)",
   },
   footer: {
     borderTopWidth: 1,

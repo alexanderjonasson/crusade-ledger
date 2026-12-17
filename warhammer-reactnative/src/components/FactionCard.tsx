@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { getFactionInfo } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
@@ -12,11 +11,14 @@ type Props = {
   name: string;
   unitCount: number;
   width: number;
-  // The card's place on the page, so the cards rise one after the other
+  // The row's place on the page, so the rows appear one after the other
   index?: number;
   onPress: () => void;
 };
 
+// One faction as an entry in the ledger: emblem, name and tagline, and the
+// unit count in a right-hand column, on a ruled line. Hovering marks the
+// line in the faction's colour.
 export default function FactionCard({ name, unitCount, width, index = 0, onPress }: Props) {
   const info = getFactionInfo(name);
   const [hovered, setHovered] = useState(false);
@@ -34,59 +36,48 @@ export default function FactionCard({ name, unitCount, width, index = 0, onPress
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${unitCount} units`}
         style={({ pressed }) => [
-          styles.card,
-          { width, borderColor: hovered ? info.color : "rgba(255,255,255,0.06)" },
+          styles.row,
+          {
+            width,
+            borderBottomColor: hovered ? info.color : "rgba(255,255,255,0.08)",
+            backgroundColor: hovered ? withAlpha(info.color, 0.06) : "transparent",
+          },
           pressed && styles.pressed,
         ]}>
-        <LinearGradient
-          colors={[withAlpha(info.color, hovered ? 0.22 : 0.13), "rgba(23,24,28,0)"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.9, y: 0.9 }}
-          style={StyleSheet.absoluteFill}
-        />
+        <FactionEmblem faction={name} />
 
-        <View style={styles.row}>
-          <FactionEmblem faction={name} />
-
-          <View style={styles.text}>
-            {/* Two lines: names like "Adeptus Custodes" don't fit one line in three columns */}
-            <Text style={styles.name} numberOfLines={2}>
-              {name}
-            </Text>
-            <Text style={styles.tagline} numberOfLines={3}>
-              {info.tagline}
-            </Text>
-            <Text style={styles.count}>{unitCount} units</Text>
-          </View>
-
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={22}
-            color={hovered ? info.color : "#5f5b53"}
-          />
+        <View style={styles.text}>
+          <Text style={styles.name} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={styles.tagline} numberOfLines={3}>
+            {info.tagline}
+          </Text>
         </View>
+
+        <View style={styles.count}>
+          <Text style={[styles.countNumber, hovered && { color: info.color }]}>{unitCount}</Text>
+          <Text style={styles.countLabel}>units</Text>
+        </View>
+
+        <MaterialCommunityIcons name="chevron-right" size={20} color={hovered ? info.color : "#5f5b53"} />
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 120,
-    borderRadius: 10,
-    borderWidth: 1,
-    backgroundColor: "#17181c",
-    padding: 18,
-    overflow: "hidden",
-    justifyContent: "center",
-  },
-  pressed: {
-    opacity: 0.9,
-  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
+    minHeight: 92,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    borderBottomWidth: 1,
+  },
+  pressed: {
+    opacity: 0.85,
   },
   text: {
     flex: 1,
@@ -95,7 +86,7 @@ const styles = StyleSheet.create({
     color: "#f3f0e8",
     fontSize: 18,
     fontFamily: HEADING_FONT,
-    marginBottom: 4,
+    marginBottom: 3,
   },
   tagline: {
     color: "#a8a295",
@@ -103,8 +94,19 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   count: {
+    alignItems: "flex-end",
+    minWidth: 44,
+  },
+  countNumber: {
+    color: "#e6dcc0",
+    fontSize: 20,
+    fontFamily: HEADING_FONT,
+    fontVariant: ["tabular-nums"],
+  },
+  countLabel: {
     color: "#8f897c",
-    fontSize: 13,
-    marginTop: 8,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
 });
