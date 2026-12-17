@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import axios from "axios";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "../components/Icon";
 import FactionCard from "../components/FactionCard";
 import DrawnLine from "../components/DrawnLine";
 import ScreenBackground from "../components/ScreenBackground";

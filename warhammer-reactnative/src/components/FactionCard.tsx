@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "./Icon";
 import { getFactionInfo } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
 import { withAlpha } from "../theme/colors";

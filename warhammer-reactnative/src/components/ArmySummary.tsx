@@ -1,6 +1,6 @@
 import React from "react";
 import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "./Icon";
 import TintedCard from "./TintedCard";
 import { useArmy } from "../context/ArmyContext";
 import { isOverLimit } from "../logic/army";

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ScrollView, useWindowDimensions } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "../components/Icon";
 import { useArmy } from "../context/ArmyContext";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
