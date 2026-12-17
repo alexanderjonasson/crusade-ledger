@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "./Icon";
 import TintedCard from "./TintedCard";
 import { useAuth } from "../auth/AuthContext";
 import { errorMessage } from "../auth/accountsApi";

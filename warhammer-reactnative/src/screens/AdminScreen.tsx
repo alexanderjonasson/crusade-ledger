@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, TextInput, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import axios from "axios";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "../components/Icon";
 import AdminStatsPanel from "../components/AdminStatsPanel";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";

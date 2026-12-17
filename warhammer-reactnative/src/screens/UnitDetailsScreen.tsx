@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "../components/Icon";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import FactionEmblem from "../components/FactionEmblem";

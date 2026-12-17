@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "./Icon";
 import Skeleton from "./Skeleton";
 import TintedCard from "./TintedCard";
 import { accountsApi, errorMessage, type AdminStats } from "../auth/accountsApi";

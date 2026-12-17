@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import MaterialCommunityIcons from "./Icon";
 import type { ArmyReport } from "../logic/armyRules";
 import { HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
