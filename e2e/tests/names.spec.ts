@@ -18,7 +18,7 @@ test("buttons and links are named by their words, not their icons", async ({ pag
   await page.goto("/");
   const orks = page.getByRole("button", { name: /^Orks, \d+ units$/ });
   await expect(orks).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Search all \d+ units$/ })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Search all \d+ units$/ })).toBeVisible();
   await expectReadableNames(page);
 
   await orks.click();

@@ -2,24 +2,26 @@ import React, { useState } from "react";
 import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "./Icon";
 import { getFactionInfo } from "../theme/factions";
-import { HEADING_FONT } from "../theme/fonts";
 import { withAlpha } from "../theme/colors";
 import FactionEmblem from "./FactionEmblem";
+import DrawnLine from "./DrawnLine";
 import { useEntrance, usePressScale } from "../motion/motion";
 
 type Props = {
   name: string;
   unitCount: number;
   width: number;
+  // The entry's number in the roster, printed in the left margin
+  number: number;
   // The row's place on the page, so the rows appear one after the other
   index?: number;
   onPress: () => void;
 };
 
-// One faction as an entry in the ledger: emblem, name and tagline, and the
-// unit count in a right-hand column, on a ruled line. Hovering marks the
-// line in the faction's colour.
-export default function FactionCard({ name, unitCount, width, index = 0, onPress }: Props) {
+// One faction as an entry in the roster: its number, emblem, name and
+// tagline, and the unit count in a right-hand column. The rule under it is
+// drawn in as the entry appears. Hovering marks the rule in the faction's colour.
+export default function FactionCard({ name, unitCount, width, number, index = 0, onPress }: Props) {
   const info = getFactionInfo(name);
   const [hovered, setHovered] = useState(false);
   const entrance = useEntrance(index);
@@ -37,13 +39,10 @@ export default function FactionCard({ name, unitCount, width, index = 0, onPress
         accessibilityLabel={`${name}, ${unitCount} units`}
         style={({ pressed }) => [
           styles.row,
-          {
-            width,
-            borderBottomColor: hovered ? info.color : "rgba(255,255,255,0.08)",
-            backgroundColor: hovered ? withAlpha(info.color, 0.06) : "transparent",
-          },
+          { width, backgroundColor: hovered ? withAlpha(info.color, 0.06) : "transparent" },
           pressed && styles.pressed,
         ]}>
+        <Text style={styles.number}>{String(number).padStart(2, "0")}</Text>
         <FactionEmblem faction={name} />
 
         <View style={styles.text}>
@@ -61,6 +60,10 @@ export default function FactionCard({ name, unitCount, width, index = 0, onPress
         </View>
 
         <MaterialCommunityIcons name="chevron-right" size={20} color={hovered ? info.color : "#5f5b53"} />
+        <DrawnLine
+          style={[styles.rule, { backgroundColor: hovered ? info.color : "rgba(255,255,255,0.1)" }]}
+          delay={200 + Math.min(index, 12) * 55}
+        />
       </Pressable>
     </Animated.View>
   );
@@ -74,7 +77,19 @@ const styles = StyleSheet.create({
     minHeight: 92,
     paddingVertical: 14,
     paddingHorizontal: 6,
-    borderBottomWidth: 1,
+  },
+  rule: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 1,
+  },
+  number: {
+    color: "#8f897c", // the page's muted text, 5.6:1 on the background
+    fontSize: 13,
+    fontVariant: ["tabular-nums"],
+    minWidth: 20,
   },
   pressed: {
     opacity: 0.85,
@@ -84,8 +99,8 @@ const styles = StyleSheet.create({
   },
   name: {
     color: "#f3f0e8",
-    fontSize: 18,
-    fontFamily: HEADING_FONT,
+    fontSize: 17,
+    fontWeight: "700",
     marginBottom: 3,
   },
   tagline: {
@@ -100,7 +115,7 @@ const styles = StyleSheet.create({
   countNumber: {
     color: "#e6dcc0",
     fontSize: 20,
-    fontFamily: HEADING_FONT,
+    fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
   countLabel: {

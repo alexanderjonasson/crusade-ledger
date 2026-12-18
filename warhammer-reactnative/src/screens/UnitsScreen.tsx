@@ -43,7 +43,8 @@ export default function UnitsScreen({ navigation, route }: Props) {
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<UnitFilter>(EMPTY_FILTER);
+  // A search typed on the start page arrives as the first query
+  const [filter, setFilter] = useState<UnitFilter>(() => ({ ...EMPTY_FILTER, query: route.params?.query ?? "" }));
   const { armyUnits, addUnit, removeUnit } = useArmy();
   const { width } = useWindowDimensions();
   const numColumns = getColumns(width);
