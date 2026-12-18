@@ -49,6 +49,10 @@ export default function FactionsScreen({ navigation }: Props) {
   const isWide = width > 700;
 
   const sections = useMemo(() => groupByAllegiance(factions), [factions]);
+  // Where each section's entries start in the roster's running numbers
+  const sectionStarts = sections.map((_, i) =>
+    sections.slice(0, i).reduce((sum, section) => sum + section.factions.length, 0),
+  );
   const totalUnits = factions.reduce((sum, faction) => sum + faction.unitCount, 0);
 
   const loadFactions = useCallback(() => {
@@ -182,6 +186,7 @@ export default function FactionsScreen({ navigation }: Props) {
                 <FactionCard
                   key={faction.name}
                   index={sectionIndex * 3 + i}
+                  number={sectionStarts[sectionIndex] + i + 1}
                   name={faction.name}
                   unitCount={faction.unitCount}
                   width={cardWidth}
@@ -335,8 +340,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     columnGap: GAP,
     marginTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(212,175,55,0.28)",
+    borderTopWidth: 2,
+    borderTopColor: "rgba(212,175,55,0.45)",
   },
   footer: {
     borderTopWidth: 1,
