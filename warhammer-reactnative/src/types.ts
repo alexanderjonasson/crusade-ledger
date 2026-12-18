@@ -29,7 +29,7 @@ export interface ArmyUnit {
 export type RootStackParamList = {
   Factions: undefined;
   // Without a faction the screen lists every unit
-  Units: { faction?: string };
+  Units: { faction?: string; query?: string };
   UnitDetails: {
     id: string;
     name: string;

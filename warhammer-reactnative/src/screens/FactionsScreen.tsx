@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   StyleSheet,
+  TextInput,
   Pressable,
   Linking,
   useWindowDimensions,
@@ -42,6 +43,7 @@ export default function FactionsScreen({ navigation }: Props) {
   const { armyUnits, totalPoints, pointLimit } = useArmy();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
+  const [query, setQuery] = useState("");
 
   const contentWidth = Math.min(width, CONTENT_MAX_WIDTH) - PADDING * 2;
   const numColumns = getColumns(width);
@@ -64,6 +66,8 @@ export default function FactionsScreen({ navigation }: Props) {
       .catch(() => setError("Could not load factions. Is the API running?"))
       .finally(() => setLoading(false));
   }, []);
+
+  const searchUnits = () => navigation.navigate("Units", { query: query.trim() });
 
   useEffect(() => {
     loadFactions();
@@ -120,51 +124,53 @@ export default function FactionsScreen({ navigation }: Props) {
             {totalUnits} units, then build an army for a {gameSizes} point game.
           </Text>
 
-          <View style={[styles.actions, !isWide && styles.actionsNarrow]}>
-            <Pressable
-              style={({ pressed }) => [styles.primaryButton, styles.actionButton, pressed && styles.pressed]}
-              onPress={() => navigation.navigate("Units", {})}
-              accessibilityRole="button">
-              <MaterialCommunityIcons name="magnify" size={20} color="#0f1012" />
-              <Text style={styles.primaryButtonText}>Search all {totalUnits} units</Text>
-            </Pressable>
+          {/* The head of the roster: search the units, and the army so far on one ruled line */}
+          <View style={[styles.roster, !isWide && styles.rosterNarrow]}>
+            <View style={styles.searchBox}>
+              <MaterialCommunityIcons name="magnify" size={20} color="#8f897c" />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={searchUnits}
+                placeholder={`Search all ${totalUnits} units`}
+                placeholderTextColor="#8f897c"
+                accessibilityLabel={`Search all ${totalUnits} units`}
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                style={styles.searchInput}
+              />
+              <Pressable
+                onPress={searchUnits}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}>
+                <Text style={styles.searchButtonText}>Search</Text>
+              </Pressable>
+            </View>
 
             <Pressable
-              style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
               onPress={() => navigation.navigate("Army")}
-              accessibilityRole="button">
-              <MaterialCommunityIcons name="sword" size={18} color={GOLD} />
-              <Text style={styles.secondaryButtonText}>
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.armyLine, !isWide && styles.armyLineNarrow, pressed && styles.pressed]}>
+              <Text style={styles.armyLabel}>Army</Text>
+              <Text style={styles.armyText} numberOfLines={1}>
                 {armyUnits.length > 0
                   ? `Your army: ${armyUnits.length} ${armyUnits.length === 1 ? "unit" : "units"}, ${totalPoints}${
                       pointLimit !== null ? ` / ${pointLimit}` : ""
                     } pts`
                   : "Open the army builder"}
               </Text>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={GOLD} />
             </Pressable>
+          </View>
 
-            <Pressable
-              style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
-              onPress={() => navigation.navigate("Account")}
-              accessibilityRole="button">
-              <MaterialCommunityIcons
-                name={user ? "account-circle-outline" : "login"}
-                size={18}
-                color={GOLD}
-              />
-              <Text style={styles.secondaryButtonText}>
-                {user ? "My armies" : "Log in to save armies"}
-              </Text>
+          <View style={styles.accountLinks}>
+            <Pressable onPress={() => navigation.navigate("Account")} accessibilityRole="link">
+              <Text style={styles.accountLink}>{user ? "My armies" : "Log in to save armies"}</Text>
             </Pressable>
-
             {user?.role === "admin" && (
-              <Pressable
-                style={({ pressed }) => [styles.secondaryButton, styles.actionButton, pressed && styles.pressed]}
-                onPress={() => navigation.navigate("Admin")}
-                accessibilityRole="button"
-                accessibilityLabel="Admin">
-                <MaterialCommunityIcons name="shield-crown-outline" size={18} color={GOLD} />
-                <Text style={styles.secondaryButtonText}>Admin</Text>
+              <Pressable onPress={() => navigation.navigate("Admin")} accessibilityRole="link">
+                <Text style={styles.accountLink}>Admin</Text>
               </Pressable>
             )}
           </View>
@@ -261,23 +267,84 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     maxWidth: 560,
   },
-  actions: {
+  roster: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
+    alignItems: "stretch",
     marginTop: 28,
+    borderTopWidth: 2,
+    borderBottomWidth: 1,
+    borderColor: "rgba(212,175,55,0.45)",
   },
-  actionsNarrow: {
+  rosterNarrow: {
     flexDirection: "column",
   },
-  actionButton: {
+  searchBox: {
+    flex: 3,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 10,
+    gap: 10,
+    paddingVertical: 10,
+    paddingRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    color: "#f3f0e8",
+    fontSize: 17,
+    paddingVertical: 8,
+  },
+  searchButton: {
+    backgroundColor: GOLD,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 6,
+  },
+  searchButtonText: {
+    color: "#0f1012",
+    fontWeight: "800",
+    fontSize: 15,
+  },
+  armyLine: {
+    flex: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 48,
+    paddingVertical: 10,
+    paddingLeft: 16,
+    borderLeftWidth: 1,
+    borderLeftColor: "rgba(212,175,55,0.25)",
+  },
+  armyLineNarrow: {
+    paddingLeft: 0,
+    borderLeftWidth: 0,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(212,175,55,0.25)",
+  },
+  armyLabel: {
+    color: "#8f897c",
+    fontSize: 12,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  armyText: {
+    flex: 1,
+    color: "#f3e7c3",
+    fontWeight: "700",
+    fontSize: 15,
+    fontVariant: ["tabular-nums"],
+  },
+  accountLinks: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 20,
+    marginTop: 10,
+  },
+  accountLink: {
+    color: GOLD,
+    fontSize: 14,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
   primaryButton: {
     backgroundColor: GOLD,
@@ -288,16 +355,6 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: "#0f1012",
     fontWeight: "800",
-    fontSize: 15,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.5)",
-    backgroundColor: "rgba(15,16,18,0.6)",
-  },
-  secondaryButtonText: {
-    color: "#f3e7c3",
-    fontWeight: "700",
     fontSize: 15,
   },
   pressed: {

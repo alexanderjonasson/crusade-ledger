@@ -7,7 +7,7 @@ test("the demo admin sees the statistics and can add and delete a unit", async (
   await expect(page.getByText("Signed in as")).toBeVisible();
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Admin", exact: true }).click();
+  await page.getByRole("link", { name: "Admin", exact: true }).click();
   await expect(page.getByText("Manage Units")).toBeVisible();
   await expect(page.getByLabel(/^Users: \d+$/)).toBeVisible();
   await expect(page.getByText("Most picked units")).toBeVisible();
@@ -41,5 +41,5 @@ test("a normal user does not get the admin page", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByText(/^My armies/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Admin", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
 });

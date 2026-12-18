@@ -47,7 +47,7 @@ describe("FactionsScreen", () => {
         "A Warhammer 40,000 army builder. Look through 4 factions and 24 units, then build an army for a 500, 1000 or 2000 point game.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Search all 24 units")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Search all 24 units")).toBeOnTheScreen();
   });
 
   it("groups factions by allegiance, with unknown factions under Other", async () => {
@@ -85,9 +85,18 @@ describe("FactionsScreen", () => {
 
   it("opens every unit from the search button", async () => {
     await renderFactions();
-    await fireEvent.press(await screen.findByText("Search all 24 units"));
+    await fireEvent.press(await screen.findByText("Search"));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Units", {});
+    expect(navigation.navigate).toHaveBeenCalledWith("Units", { query: "" });
+  });
+
+  it("opens the unit list with what was typed in the search", async () => {
+    await renderFactions();
+    const search = await screen.findByLabelText("Search all 24 units");
+    await fireEvent.changeText(search, " boyz ");
+    await fireEvent(search, "submitEditing");
+
+    expect(navigation.navigate).toHaveBeenCalledWith("Units", { query: "boyz" });
   });
 
   it("shows the saved army on the army button", async () => {
