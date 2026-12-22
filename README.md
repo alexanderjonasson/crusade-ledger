@@ -39,7 +39,7 @@ flowchart LR
 - **A saved army is a snapshot.** It stores a copy of each unit as it was when added, so changing a unit's points later doesn't quietly change someone's list.
 - **The admin role is read from the database on every request**, not trusted from the JWT, so removing someone's admin rights works immediately.
 - **Other people's armies answer 404, not 403**, so ids can't be probed. Share links use a separate random 128-bit code and can be turned off.
-- **Anyone can be the demo admin**, so a Vercel cron job puts the units back from `units.json` every night. Real users' armies are never touched.
+- **Anyone can be the demo admin**, so it can only delete units added in the demo, and a Vercel cron job puts the units back from `units.json` every night. Real users' armies are never touched.
 - **`units.json` is validated** (known roles, whole-number points, no duplicates, store links only to warhammer.com) in CI and before every seed, so a typo can't reach the database.
 
 ## API

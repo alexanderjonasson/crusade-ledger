@@ -2,6 +2,8 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { connectDB } from "../db";
+import { loadUnits } from "../data/loadUnits";
+import { isDemoEmail, UserModel } from "../models/user";
 import { ROLES, UnitModel } from "../models/warhammer";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/errors";
@@ -37,6 +39,16 @@ function isDuplicate(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: number }).code === 11000;
 }
 
+// Anyone can be the demo admin, so the units every visitor needs can't be removed by
+// it. The demo admin can still add units, and rename and delete those.
+async function isKeptFromDemo(userId: string, unit: { name: string; faction: string }) {
+  const user = await UserModel.findById(userId).select("email");
+  return (
+    isDemoEmail(user?.email ?? "") &&
+    loadUnits().some((kept) => kept.name === unit.name && kept.faction === unit.faction)
+  );
+}
+
 adminUnitsRouter.post(
   "/",
   ...adminOnly,
@@ -69,6 +81,11 @@ adminUnitsRouter.put(
       res.status(404).json({ error: "Unit not found" });
       return;
     }
+    const renamed = body.name !== unit.name || body.faction !== unit.faction;
+    if (renamed && (await isKeptFromDemo(req.auth!.sub, unit))) {
+      res.status(403).json({ error: "The demo admin can only rename units added in the demo" });
+      return;
+    }
     // A removed store link is removed from the database too
     unit.set({ ...body, storeUrl: body.storeUrl ?? undefined });
     try {
@@ -90,11 +107,16 @@ adminUnitsRouter.delete(
       return;
     }
     await connectDB();
-    const deleted = await UnitModel.findByIdAndDelete(req.params.id);
-    if (!deleted) {
+    const unit = await UnitModel.findById(req.params.id);
+    if (!unit) {
       res.status(404).json({ error: "Unit not found" });
       return;
     }
+    if (await isKeptFromDemo(req.auth!.sub, unit)) {
+      res.status(403).json({ error: "The demo admin can only delete units added in the demo" });
+      return;
+    }
+    await unit.deleteOne();
     res.status(204).end();
   }),
 );

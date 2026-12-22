@@ -64,6 +64,20 @@ describe("POST /api/auth/demo", () => {
     expect((await request(app).post("/api/units").set(auth(userToken)).send(lictor)).status).toBe(403);
   });
 
+  it("lets the demo admin delete its own units, but not the ones every visitor needs", async () => {
+    const { token } = await demoLogin("admin");
+    const [first] = loadUnits();
+    const kept = await UnitModel.create(first);
+    const own = await request(app).post("/api/units").set(auth(token)).send({ ...lictor, name: "Graffiti" });
+
+    const url = `/api/units/${kept._id}`;
+    expect((await request(app).delete(url).set(auth(token))).status).toBe(403);
+    expect((await request(app).put(url).set(auth(token)).send({ ...first, name: "Graffiti" })).status).toBe(403);
+    expect((await request(app).put(url).set(auth(token)).send({ ...first, points: 1 })).status).toBe(200);
+    expect((await request(app).delete(`/api/units/${own.body._id}`).set(auth(token))).status).toBe(204);
+    expect(await UnitModel.distinct("name")).toEqual([first.name]);
+  });
+
   it("rejects unknown demo accounts", async () => {
     const res = await request(app).post("/api/auth/demo").send({ account: "superuser" });
     expect(res.status).toBe(400);
