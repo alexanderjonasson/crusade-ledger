@@ -23,6 +23,9 @@ export interface ArmyUnit {
   faction: string;
   role: string;
   points: number;
+  // A named character, of which an army may have only one. Missing on units
+  // added before this was saved.
+  epicHero?: boolean;
 }
 
 // The screens in the app and the params each screen takes

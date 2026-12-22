@@ -7,6 +7,7 @@ import FactionEmblem from "../components/FactionEmblem";
 import ScreenBackground from "../components/ScreenBackground";
 import TintedCard from "../components/TintedCard";
 import { useArmy } from "../context/ArmyContext";
+import { isEpicHero } from "../logic/armyRules";
 import { getFactionInfo } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
@@ -85,7 +86,7 @@ export default function UnitDetailsScreen({ route, navigation }: Props) {
 
           <Pressable
             style={({ pressed }) => [styles.addButton, { backgroundColor: color }, pressed && { opacity: 0.85 }]}
-            onPress={() => addUnit({ id, name, faction, role, points })}
+            onPress={() => addUnit({ id, name, faction, role, points, ...(isEpicHero(keywords) && { epicHero: true }) })}
             accessibilityRole="button">
             <MaterialCommunityIcons name="plus" size={20} color="#0f1012" />
             <Text style={styles.addButtonText}>

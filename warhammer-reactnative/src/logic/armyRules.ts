@@ -6,13 +6,19 @@ import { getTotalPoints, groupArmyUnits, isOverLimit, type PointLimit } from "./
 // make the army illegal so they can fix it.
 
 // "Rule of Three": the same datasheet at most 3 times, except Battleline and
-// Dedicated Transport units, which may be taken up to 6 times.
+// Dedicated Transport units, which may be taken up to 6 times. An Epic Hero is
+// one named person, so at most 1.
 export const MAX_COPIES = 3;
 export const MAX_COPIES_TROOPS = 6;
 const TROOP_ROLES = new Set(["Battleline", "Transport"]);
 
-export function maxCopies(role: string): number {
+export function maxCopies({ role, epicHero }: Pick<ArmyUnit, "role" | "epicHero">): number {
+  if (epicHero) return 1;
   return TROOP_ROLES.has(role) ? MAX_COPIES_TROOPS : MAX_COPIES;
+}
+
+export function isEpicHero(keywords: string[]): boolean {
+  return keywords.some((keyword) => keyword.toLowerCase() === "epic hero");
 }
 
 export type RuleId = "warlord" | "rule-of-three" | "single-faction" | "points-limit";
@@ -51,8 +57,8 @@ export function checkArmy(units: ArmyUnit[], limit: PointLimit): ArmyReport {
     "rule-of-three",
     "Rule of Three",
     grouped
-      .filter((unit) => unit.count > maxCopies(unit.role))
-      .map((unit) => `${unit.name}: ${unit.count} taken, at most ${maxCopies(unit.role)} allowed`),
+      .filter((unit) => unit.count > maxCopies(unit))
+      .map((unit) => `${unit.name}: ${unit.count} taken, at most ${maxCopies(unit)} allowed`),
   );
 
   const factions = [...new Set(units.map((unit) => unit.faction))].sort();

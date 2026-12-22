@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import axios from "axios";
 import { useArmy } from "../context/ArmyContext";
+import { isEpicHero } from "../logic/armyRules";
 import { API_URL } from "../config";
 import { GOLD, getFactionColor, getFactionInfo } from "../theme/factions";
 import { HEADING_FONT } from "../theme/fonts";
@@ -235,6 +236,7 @@ export default function UnitsScreen({ navigation, route }: Props) {
                     faction: item.faction,
                     role: item.role,
                     points: Number(item.points),
+                    ...(isEpicHero(item.keywords ?? []) && { epicHero: true }),
                   })
                 }
                 onRemove={() => removeUnit(item._id)}
