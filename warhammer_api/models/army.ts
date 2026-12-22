@@ -10,6 +10,8 @@ export interface ArmyUnit {
   faction: string;
   role: string;
   points: number;
+  // A named character: the app allows one per army
+  epicHero?: boolean;
 }
 
 export interface Army {
@@ -30,6 +32,7 @@ const armyUnitSchema = new mongoose.Schema<ArmyUnit>(
     faction: { type: String, required: true },
     role: { type: String, required: true },
     points: { type: Number, required: true, min: 0 },
+    epicHero: Boolean,
   },
   { _id: false },
 );
@@ -60,7 +63,14 @@ export function publicArmy(army: {
   return {
     id: String(army._id),
     name: army.name,
-    units: army.units.map(({ id, name, faction, role, points }) => ({ id, name, faction, role, points })),
+    units: army.units.map(({ id, name, faction, role, points, epicHero }) => ({
+      id,
+      name,
+      faction,
+      role,
+      points,
+      ...(epicHero && { epicHero }),
+    })),
     pointLimit: army.pointLimit,
     totalPoints,
     shareId: army.shareId ?? null,

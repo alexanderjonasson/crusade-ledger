@@ -21,6 +21,7 @@ const armyBodySchema = z.object({
         faction: z.string().min(1).max(60),
         role: z.string().min(1).max(30),
         points: z.number().int().min(0).max(10000),
+        epicHero: z.boolean().optional(),
       }),
     )
     .max(MAX_UNITS_PER_ARMY),

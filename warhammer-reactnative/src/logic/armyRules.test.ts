@@ -1,4 +1,4 @@
-import { checkArmy, maxCopies } from "./armyRules";
+import { checkArmy, isEpicHero, maxCopies } from "./armyRules";
 import type { ArmyUnit } from "../types";
 
 const unit = (name: string, role: string, points = 50, faction = "Orks"): ArmyUnit => ({
@@ -48,12 +48,25 @@ describe("checkArmy", () => {
 
   it("allows up to 6 Battleline and Transport units", () => {
     const trukk = unit("Trukk", "Transport", 65);
-    expect(maxCopies("Battleline")).toBe(6);
-    expect(maxCopies("Transport")).toBe(6);
-    expect(maxCopies("HQ")).toBe(3);
+    expect(maxCopies(boyz)).toBe(6);
+    expect(maxCopies(trukk)).toBe(6);
+    expect(maxCopies(warboss)).toBe(3);
 
     expect(failing([warboss, ...times(boyz, 6), ...times(trukk, 6)])).toEqual([]);
     expect(failing([warboss, ...times(boyz, 7)])).toEqual(["rule-of-three"]);
+  });
+
+  it("allows one of an Epic Hero, also when an older copy lacks the mark", () => {
+    const old = unit("Ghazghkull", "HQ", 235);
+    const hero = { ...old, epicHero: true };
+    expect(isEpicHero(["Character", "Epic Hero"])).toBe(true);
+    expect(isEpicHero(["Character"])).toBe(false);
+
+    expect(failing([hero])).toEqual([]);
+    for (const army of [[hero, hero], [old, hero]]) {
+      const rule = checkArmy(army, null).checks.find((c) => c.id === "rule-of-three");
+      expect(rule?.problems).toEqual(["Ghazghkull: 2 taken, at most 1 allowed"]);
+    }
   });
 
   it("flags units from more than one faction", () => {

@@ -165,7 +165,7 @@ export default function ArmyScreen({ navigation }: Props) {
       renderItem={({ item }) => {
         const color = getFactionColor(item.faction);
         const { count, ...unit } = item;
-        const tooMany = count > maxCopies(item.role);
+        const tooMany = count > maxCopies(item);
 
         return (
           <TintedCard color={color} style={styles.row}>
@@ -183,7 +183,7 @@ export default function ArmyScreen({ navigation }: Props) {
                 {item.faction}, {item.role}
               </Text>
               {tooMany && (
-                <Text style={styles.rowWarning}>Max {maxCopies(item.role)} per army (Rule of Three)</Text>
+                <Text style={styles.rowWarning}>Max {maxCopies(item)} per army ({item.epicHero ? "Epic Hero" : "Rule of Three"})</Text>
               )}
             </View>
 

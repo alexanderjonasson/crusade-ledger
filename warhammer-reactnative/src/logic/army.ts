@@ -26,6 +26,8 @@ export function groupArmyUnits(units: ArmyUnit[]): GroupedUnit[] {
     const existing = groups.get(unit.id);
     if (existing) {
       existing.count += 1;
+      // An older copy may lack the mark
+      if (unit.epicHero) existing.epicHero = true;
     } else {
       groups.set(unit.id, { ...unit, count: 1 });
     }

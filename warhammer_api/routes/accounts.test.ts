@@ -202,6 +202,17 @@ describe("/api/armies", () => {
     expect(afterDelete.status).toBe(404);
   });
 
+  it("keeps the Epic Hero mark on units that have it, and only on those", async () => {
+    const token = await register();
+    const ghazghkull = { id: "u2", name: "Ghazghkull", faction: "Orks", role: "HQ", points: 235, epicHero: true };
+    const units = [ghazghkull, sampleArmy.units[0]];
+
+    await request(app).post("/api/armies").set(auth(token)).send({ ...sampleArmy, units });
+    const list = await request(app).get("/api/armies").set(auth(token));
+
+    expect(list.body[0].units).toEqual(units);
+  });
+
   it("never shows, changes or deletes another user's army", async () => {
     const aliceToken = await register(alice);
     const bobToken = await register(bob);
