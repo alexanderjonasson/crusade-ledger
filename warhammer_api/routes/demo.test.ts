@@ -107,6 +107,9 @@ describe("GET /api/cron/reset-demo", () => {
 
     const demoArmies = await request(app).get("/api/armies").set(auth(adminToken));
     expect(demoArmies.body.map((a: { name: string }) => a.name)).toEqual(["Hive Fleet Example"]);
+    // The sample army points at real units, so the app counts their copies together
+    const ids = demoArmies.body[0].units.map((unit: { id: string }) => unit.id);
+    expect(await UnitModel.countDocuments({ _id: { $in: ids } })).toBe(3);
     const realArmies = await request(app).get("/api/armies").set(auth(register.body.token));
     expect(realArmies.body.map((a: { name: string }) => a.name)).toEqual(["Mine"]);
   });

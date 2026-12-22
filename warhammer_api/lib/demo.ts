@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import type mongoose from "mongoose";
 import { DEMO_EMAILS, UserModel, type UserRole } from "../models/user";
 import { ArmyModel } from "../models/army";
+import { UnitModel } from "../models/warhammer";
 import { loadUnits } from "../data/loadUnits";
 import { syncUnits, type SyncResult } from "./syncUnits";
 
@@ -17,15 +18,19 @@ export type DemoAccount = keyof typeof DEMO_ACCOUNTS;
 export const DEMO_ACCOUNT_NAMES = Object.keys(DEMO_ACCOUNTS) as [DemoAccount, ...DemoAccount[]];
 
 async function createSampleArmy(owner: mongoose.Types.ObjectId) {
+  // The app counts copies of a unit by its id, so the army must use the real ones,
+  // or a Termagants added from the list would count as another unit
+  const real = await UnitModel.find({ faction: "Tyranids" }).select("name");
+  const idOf = (name: string) => String(real.find((unit) => unit.name === name)?._id ?? `demo-${name}`);
   await ArmyModel.create({
     owner,
     name: "Hive Fleet Example",
     pointLimit: 1000,
     units: [
-      { id: "demo-hive-tyrant", name: "Hive Tyrant", faction: "Tyranids", role: "HQ", points: 230 },
-      { id: "demo-termagants", name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
-      { id: "demo-termagants", name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
-      { id: "demo-carnifexes", name: "Carnifexes", faction: "Tyranids", role: "Heavy Support", points: 125 },
+      { id: idOf("Hive Tyrant"), name: "Hive Tyrant", faction: "Tyranids", role: "HQ", points: 230 },
+      { id: idOf("Termagants"), name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
+      { id: idOf("Termagants"), name: "Termagants", faction: "Tyranids", role: "Battleline", points: 60 },
+      { id: idOf("Carnifexes"), name: "Carnifexes", faction: "Tyranids", role: "Heavy Support", points: 125 },
     ],
   });
 }
