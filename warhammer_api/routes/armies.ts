@@ -3,7 +3,8 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { connectDB } from "../db";
-import { ArmyModel, POINT_LIMITS, publicArmy } from "../models/army";
+import { ArmyModel, POINT_LIMITS, publicArmy, type ArmyUnit } from "../models/army";
+import { UnitModel } from "../models/warhammer";
 import { requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/errors";
 
@@ -21,11 +22,31 @@ const armyBodySchema = z.object({
         faction: z.string().min(1).max(60),
         role: z.string().min(1).max(30),
         points: z.number().int().min(0).max(10000),
-        epicHero: z.boolean().optional(),
       }),
     )
     .max(MAX_UNITS_PER_ARMY),
 });
+
+// Shared armies are public, so what they say comes from our own unit list and not from
+// the request. A unit the saved army already had is kept as it was, also when the list
+// has changed since.
+async function checkUnits(units: ArmyUnit[], saved: ArmyUnit[] = []): Promise<ArmyUnit[]> {
+  const listed = await UnitModel.find({ name: { $in: units.map((unit) => unit.name) } });
+  return units.map((unit) => {
+    const isSame = (other: { name: string; faction: string }) =>
+      other.name === unit.name && other.faction === unit.faction;
+    const current = listed.find(isSame);
+    const before = saved.find((other) => isSame(other) && other.role === unit.role && other.points === unit.points);
+    if (before && current?.points !== unit.points) return before;
+    if (!current) {
+      const message = `${unit.name} is not in the unit list any more. Remove it and save again.`;
+      throw new z.ZodError([{ code: "custom", path: ["units"], message, input: unit.name }]);
+    }
+    const { id, name, faction, role, points, keywords } = current;
+    const epicHero = keywords.some((keyword) => keyword.toLowerCase() === "epic hero");
+    return { id, name, faction, role, points, ...(epicHero && { epicHero }) };
+  });
+}
 
 export const armiesRouter = Router();
 
@@ -60,7 +81,8 @@ armiesRouter.post(
       return;
     }
 
-    const army = await ArmyModel.create({ ...body, owner: req.auth!.sub });
+    const units = await checkUnits(body.units);
+    const army = await ArmyModel.create({ ...body, units, owner: req.auth!.sub });
     res.status(201).json(publicArmy(army));
   }),
 );
@@ -89,7 +111,7 @@ armiesRouter.put(
       res.status(404).json({ error: "Army not found" });
       return;
     }
-    army.set(body);
+    army.set({ ...body, units: await checkUnits(body.units, publicArmy(army).units) });
     await army.save();
     res.json(publicArmy(army));
   }),

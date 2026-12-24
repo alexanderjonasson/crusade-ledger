@@ -121,6 +121,11 @@ describe("changing units", () => {
       .send({ ...newUnit, name: "Other", storeUrl: "not a link" });
 
     expect(empty.status).toBe(201);
+    for (const storeUrl of ["javascript://www.warhammer.com/%0aalert(1)", "http://www.warhammer.com/x"]) {
+      const refused = await request(app).post("/api/units").set(auth(token)).send({ ...newUnit, name: "Third", storeUrl });
+      expect(refused.status, storeUrl).toBe(400);
+      expect(refused.body.details[0].field).toBe("storeUrl");
+    }
     expect(empty.body.storeUrl).toBeUndefined();
     expect(garbage.status).toBe(400);
     expect(garbage.body.details[0].field).toBe("storeUrl");
