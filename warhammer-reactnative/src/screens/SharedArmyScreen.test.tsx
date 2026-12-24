@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import SharedArmyScreen from "./SharedArmyScreen";
 import { Providers } from "../test-utils";
 import { accountsApi, type SharedArmyRecord } from "../auth/accountsApi";
-import { loadArmy } from "../storage";
+import { loadArmy, saveArmy } from "../storage";
 
 jest.mock("../auth/accountsApi", () => ({
   ...jest.requireActual("../auth/accountsApi"),
@@ -68,6 +68,20 @@ describe("SharedArmyScreen", () => {
       // A copy: saving it creates the visitor's own army, never touches the original
       expect(saved.linked).toBeNull();
     });
+  });
+
+  it("asks before replacing an army that isn't saved", async () => {
+    await saveArmy({ units: [gants], pointLimit: null, unsaved: true });
+    await renderShared();
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Use this army" }));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeOnTheScreen();
+    expect((await loadArmy()).units).toEqual([gants]);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Replace my army" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("Army");
+    await waitFor(async () => expect((await loadArmy()).units).toEqual([tyrant, gants, gants]));
   });
 
   it("copies the army list as text", async () => {

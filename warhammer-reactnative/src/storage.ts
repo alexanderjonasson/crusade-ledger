@@ -12,6 +12,8 @@ export type SavedArmy = {
   units: ArmyUnit[];
   pointLimit: PointLimit;
   linked?: LinkedArmy | null;
+  // Changed since it was last saved to the account
+  unsaved?: boolean;
 };
 
 const EMPTY_ARMY: SavedArmy = { units: [], pointLimit: null, linked: null };
@@ -45,7 +47,7 @@ export async function loadArmy(): Promise<SavedArmy> {
     const units = Array.isArray(data.units) ? data.units.filter(isArmyUnit) : [];
     const pointLimit = POINT_LIMITS.find((limit) => limit === data.pointLimit) ?? null;
     const linked = isLinkedArmy(data.linked) ? data.linked : null;
-    return { units, pointLimit, linked };
+    return { units, pointLimit, linked, unsaved: data.unsaved };
   } catch {
     return EMPTY_ARMY;
   }

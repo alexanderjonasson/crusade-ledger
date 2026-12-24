@@ -216,10 +216,12 @@ function Field({ label, hint, ...input }: FieldProps) {
 // The logged-in user's saved armies
 function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
   const { user, token, logout } = useAuth();
-  const { openArmy, linkedArmy, setLinkedArmy } = useArmy();
+  const { openArmy, linkedArmy, setLinkedArmy, hasUnsavedArmy } = useArmy();
   const [armies, setArmies] = useState<SavedArmyRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  // The army that will replace the unsaved one if its button is pressed again
+  const [confirmOpen, setConfirmOpen] = useState<string | null>(null);
   // The army whose share link was just copied, to show "Link copied!"
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -272,6 +274,16 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
     load();
     return navigation.addListener("focus", load);
   }, [navigation, load]);
+
+  const open = (army: SavedArmyRecord) => {
+    if (hasUnsavedArmy && confirmOpen !== army.id) {
+      setConfirmOpen(army.id);
+      return;
+    }
+    setConfirmOpen(null);
+    openArmy(army);
+    navigation.navigate("Army");
+  };
 
   const remove = async (id: string) => {
     if (!token) return;
@@ -345,6 +357,12 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
                 {army.pointLimit !== null ? ` / ${army.pointLimit}` : ""} pts, {army.units.length} units
               </Text>
               <Text style={styles.armyDate}>Updated {new Date(army.updatedAt).toLocaleDateString()}</Text>
+              {confirmOpen === army.id && (
+                <Text style={styles.error} accessibilityRole="alert">
+                  The army you are building has changes that aren&apos;t saved. Press Replace to open this one
+                  instead.
+                </Text>
+              )}
               <View style={styles.shareRow}>
                 <Pressable
                   onPress={() => share(army.id)}
@@ -373,14 +391,13 @@ function MyArmies({ navigation }: { navigation: Props["navigation"] }) {
             </View>
             <View style={styles.armyActions}>
               <Pressable
-                onPress={() => {
-                  openArmy(army);
-                  navigation.navigate("Army");
-                }}
+                onPress={() => open(army)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${army.name}`}
+                accessibilityLabel={
+                  confirmOpen === army.id ? `Replace your unsaved army with ${army.name}` : `Open ${army.name}`
+                }
                 style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}>
-                <Text style={styles.openText}>Open</Text>
+                <Text style={styles.openText}>{confirmOpen === army.id ? "Replace" : "Open"}</Text>
               </Pressable>
               <Pressable
                 onPress={() => remove(army.id)}

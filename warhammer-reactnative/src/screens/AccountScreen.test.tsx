@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import AccountScreen from "./AccountScreen";
 import { Providers } from "../test-utils";
 import { accountsApi, type SavedArmyRecord, type User } from "../auth/accountsApi";
-import { loadArmy } from "../storage";
+import { loadArmy, saveArmy } from "../storage";
 
 jest.mock("../auth/accountsApi", () => ({
   ...jest.requireActual("../auth/accountsApi"),
@@ -164,6 +164,19 @@ describe("AccountScreen when logged in", () => {
       expect(saved.units).toHaveLength(2);
       expect(saved.linked).toEqual({ id: "a1", name: "Waaagh!" });
     });
+  });
+
+  it("asks before replacing an army that isn't saved", async () => {
+    await saveArmy({ units: [waaagh.units[0]], pointLimit: null, unsaved: true });
+    await renderLoggedIn();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Open Waaagh!" }));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+    expect((await loadArmy()).units).toHaveLength(1);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Replace your unsaved army with Waaagh!" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("Army");
+    await waitFor(async () => expect((await loadArmy()).units).toHaveLength(2));
   });
 
   it("asks for confirmation before deleting an army", async () => {
