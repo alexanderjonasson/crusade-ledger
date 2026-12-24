@@ -63,9 +63,9 @@ Passwords are hashed with bcrypt, tokens expire after 7 days, login and registra
 
 ## Tests
 
-- **App:** 101 Jest tests for the army logic, saving and restoring (including corrupt saved data) and the main screens
-- **API:** 59 Vitest + Supertest tests for every route, the account and army routes against a real in-memory MongoDB
-- **End to end:** 5 Playwright journeys in a real browser: building and fixing an army, registering, sharing and deleting an account, and the admin page
+- **App:** Jest tests for the army logic, saving and restoring (including corrupt saved data) and the main screens
+- **API:** Vitest + Supertest tests for every route, the account and army routes against a real in-memory MongoDB
+- **End to end:** Playwright journeys in a real browser: building and fixing an army, registering, sharing and deleting an account, and the admin page
 
 All of it runs in GitHub Actions on every pull request. The GIF and screenshots above are recorded by Playwright too (`npm run record-demo` and `npm run screenshots` in `e2e`).
 
@@ -94,4 +94,4 @@ Tests: `npm test` in each project. For the end-to-end tests, `npm install`, `npx
 
 ---
 
-*A fan project, not affiliated with Games Workshop. Warhammer 40,000 and all related names belong to Games Workshop Ltd. Points values are approximate.*
+*A fan project, not affiliated with Games Workshop. Warhammer 40,000 and all related names belong to Games Workshop Ltd. Points values are approximate. The [MIT licence](LICENSE) covers the code in this repository, not those names.*
