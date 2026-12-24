@@ -67,7 +67,7 @@ export default function FactionsScreen({ navigation }: Props) {
       .finally(() => setLoading(false));
   }, []);
 
-  const searchUnits = () => navigation.navigate("Units", { query: query.trim() });
+  const searchUnits = () => navigation.navigate("Units", { query: query.trim() || undefined });
 
   useEffect(() => {
     loadFactions();

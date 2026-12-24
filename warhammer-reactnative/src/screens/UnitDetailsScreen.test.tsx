@@ -1,15 +1,16 @@
 import React from "react";
 import { Linking } from "react-native";
+import axios, { AxiosError } from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import UnitDetailsScreen from "./UnitDetailsScreen";
 import { ArmyProvider } from "../context/ArmyContext";
-import type { RootStackParamList } from "../types";
+import type { RootStackParamList, Unit } from "../types";
 
-const navigation = { goBack: jest.fn() };
+const navigation = { goBack: jest.fn(), setParams: jest.fn() };
 
-const farseer: RootStackParamList["UnitDetails"] = {
-  id: "7",
+const farseer: Unit = {
+  _id: "7",
   name: "Farseer",
   faction: "Aeldari",
   role: "HQ",
@@ -17,7 +18,9 @@ const farseer: RootStackParamList["UnitDetails"] = {
   keywords: ["Character", "Psyker"],
 };
 
-async function renderDetails(params: RootStackParamList["UnitDetails"]) {
+const renderDetails = (unit: Unit) => renderParams({ id: unit._id, unit });
+
+async function renderParams(params: RootStackParamList["UnitDetails"]) {
   await render(
     <ArmyProvider>
       <UnitDetailsScreen
@@ -42,6 +45,22 @@ describe("UnitDetailsScreen", () => {
     expect(screen.getByText("Aeldari")).toBeOnTheScreen();
     expect(screen.getByText("70 pts")).toBeOnTheScreen();
     expect(screen.getByText("Psyker")).toBeOnTheScreen();
+  });
+
+  it("loads the unit when a link only has its id", async () => {
+    const get = jest.spyOn(axios, "get").mockResolvedValue({ data: farseer });
+    await renderParams({ id: "7" });
+
+    expect(get.mock.calls[0][0]).toMatch(/\/api\/units\/7$/);
+    await waitFor(() => expect(navigation.setParams).toHaveBeenCalledWith({ unit: farseer }));
+  });
+
+  it("says when the unit in the link is gone", async () => {
+    const response = { status: 404 } as AxiosError["response"];
+    jest.spyOn(axios, "get").mockRejectedValue(new AxiosError("Not found", undefined, undefined, undefined, response));
+    await renderParams({ id: "7" });
+
+    expect(await screen.findByText("This unit is not in the list any more.")).toBeOnTheScreen();
   });
 
   it("searches the Warhammer store when the unit has no store link", async () => {

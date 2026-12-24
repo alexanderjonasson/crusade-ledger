@@ -20,7 +20,7 @@ import type { RootStackParamList } from "../types";
 type Props = NativeStackScreenProps<RootStackParamList, "Account">;
 
 export default function AccountScreen({ navigation }: Props) {
-  const { user } = useAuth();
+  const { user, restoring } = useAuth();
 
   return (
     <View style={styles.container}>
@@ -30,7 +30,7 @@ export default function AccountScreen({ navigation }: Props) {
           <View style={styles.topRow}>
             <BackButton onPress={() => navigation.goBack()} />
           </View>
-          {user ? <MyArmies navigation={navigation} /> : <SignIn />}
+          {user ? <MyArmies navigation={navigation} /> : restoring ? <Skeleton height={320} radius={16} /> : <SignIn />}
         </View>
       </ScrollView>
     </View>

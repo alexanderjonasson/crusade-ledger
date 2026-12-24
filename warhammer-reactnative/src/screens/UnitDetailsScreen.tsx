@@ -1,11 +1,14 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
+import axios from "axios";
 import MaterialCommunityIcons from "../components/Icon";
 import BackButton from "../components/BackButton";
 import Chip from "../components/Chip";
 import FactionEmblem from "../components/FactionEmblem";
 import ScreenBackground from "../components/ScreenBackground";
+import Skeleton from "../components/Skeleton";
 import TintedCard from "../components/TintedCard";
+import { API_URL } from "../config";
 import { useArmy } from "../context/ArmyContext";
 import { isEpicHero } from "../logic/armyRules";
 import { getFactionInfo } from "../theme/factions";
@@ -13,14 +16,61 @@ import { HEADING_FONT } from "../theme/fonts";
 import { COLORS, withAlpha } from "../theme/colors";
 import { getStoreUrl } from "../store";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../types";
+import type { RootStackParamList, Unit } from "../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "UnitDetails">;
 
 export default function UnitDetailsScreen({ route, navigation }: Props) {
-  const { id, name, faction, role, points, keywords, storeUrl } = route.params;
+  const { id } = route.params;
+  // The id check: an address like ?unit=x puts text here
+  const unit = route.params.unit?._id ? route.params.unit : null;
   const { armyUnits, addUnit } = useArmy();
+  const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await axios.get<Unit>(`${API_URL}/api/units/${encodeURIComponent(id)}`, { timeout: 60000 });
+      navigation.setParams({ unit: res.data });
+    } catch (err) {
+      const gone = axios.isAxiosError(err) && (err.response?.status === 404 || err.response?.status === 400);
+      setError(gone ? "This unit is not in the list any more." : "Could not load the unit. Is the API running?");
+    }
+  }, [id, navigation]);
+
+  useEffect(() => {
+    if (!unit) load();
+  }, [unit, load]);
+
+  if (!unit) {
+    return (
+      <View style={styles.container}>
+        <ScreenBackground />
+        <View style={styles.content}>
+          <View style={styles.contentBox}>
+            <View style={styles.topRow}>
+              <BackButton onPress={() => navigation.goBack()} />
+            </View>
+            {error ? (
+              <TintedCard color={COLORS.danger} style={styles.card}>
+                <Text style={styles.value}>{error}</Text>
+                <Pressable onPress={load} accessibilityRole="button">
+                  <Text style={styles.retry}>Try again</Text>
+                </Pressable>
+              </TintedCard>
+            ) : (
+              <View accessible accessibilityLabel="Loading unit..." accessibilityRole="progressbar">
+                <Skeleton height={420} radius={16} />
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  const { name, faction, role, points, storeUrl } = unit;
+  const keywords = unit.keywords ?? [];
   const { color } = getFactionInfo(faction);
   const inArmy = armyUnits.filter((unit) => unit.id === id).length;
 
@@ -171,6 +221,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+  },
+  retry: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: "700",
+    textDecorationLine: "underline",
   },
   storeLink: {
     flexDirection: "row",

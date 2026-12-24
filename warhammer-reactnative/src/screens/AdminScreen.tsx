@@ -60,7 +60,7 @@ function toInput(draft: Draft): UnitInput {
 }
 
 export default function AdminScreen({ navigation }: Props) {
-  const { user, token } = useAuth();
+  const { user, token, restoring } = useAuth();
   const isAdmin = user?.role === "admin";
 
   const [units, setUnits] = useState<Unit[] | null>(null);
@@ -100,11 +100,15 @@ export default function AdminScreen({ navigation }: Props) {
             <View style={styles.topRow}>
               <BackButton onPress={() => navigation.goBack()} />
             </View>
-            <TintedCard color={COLORS.danger} style={styles.card}>
-              <MaterialCommunityIcons name="shield-lock-outline" size={36} color={COLORS.danger} />
-              <Text style={styles.title}>Admins only</Text>
-              <Text style={styles.muted}>Log in with an admin account to manage units.</Text>
-            </TintedCard>
+            {restoring ? (
+              <Skeleton height={320} radius={16} />
+            ) : (
+              <TintedCard color={COLORS.danger} style={styles.card}>
+                <MaterialCommunityIcons name="shield-lock-outline" size={36} color={COLORS.danger} />
+                <Text style={styles.title}>Admins only</Text>
+                <Text style={styles.muted}>Log in with an admin account to manage units.</Text>
+              </TintedCard>
+            )}
           </View>
         </View>
       </View>
