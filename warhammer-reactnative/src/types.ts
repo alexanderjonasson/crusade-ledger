@@ -33,15 +33,8 @@ export type RootStackParamList = {
   Factions: undefined;
   // Without a faction the screen lists every unit
   Units: { faction?: string; query?: string };
-  UnitDetails: {
-    id: string;
-    name: string;
-    faction: string;
-    role: string;
-    points: number;
-    keywords: string[];
-    storeUrl?: string;
-  };
+  // Opened from a link there is only the id, and the screen loads the unit
+  UnitDetails: { id: string; unit?: Unit };
   Army: undefined;
   // Log in / register, or the list of saved armies when logged in
   Account: undefined;

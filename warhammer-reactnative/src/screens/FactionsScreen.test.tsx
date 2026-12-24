@@ -87,7 +87,7 @@ describe("FactionsScreen", () => {
     await renderFactions();
     await fireEvent.press(await screen.findByText("Search"));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Units", { query: "" });
+    expect(navigation.navigate).toHaveBeenCalledWith("Units", { query: undefined });
   });
 
   it("opens the unit list with what was typed in the search", async () => {

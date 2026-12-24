@@ -40,12 +40,13 @@ function getColumns(width: number) {
 
 // Lists one faction's units, or every unit when no faction is given
 export default function UnitsScreen({ navigation, route }: Props) {
-  const faction = route.params?.faction;
+  // String: an address like ?faction=a&faction=b gives a list
+  const faction = route.params?.faction && String(route.params.faction);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // A search typed on the start page arrives as the first query
-  const [filter, setFilter] = useState<UnitFilter>(() => ({ ...EMPTY_FILTER, query: route.params?.query ?? "" }));
+  const [filter, setFilter] = useState<UnitFilter>(() => ({ ...EMPTY_FILTER, query: String(route.params?.query ?? "") }));
   const { armyUnits, addUnit, removeUnit } = useArmy();
   const { width } = useWindowDimensions();
   const numColumns = getColumns(width);
@@ -219,15 +220,7 @@ export default function UnitsScreen({ navigation, route }: Props) {
                 showFaction={!faction}
                 inArmy={armyUnits.filter((unit) => unit.id === item._id).length}
                 onOpen={() =>
-                  navigation.navigate("UnitDetails", {
-                    id: item._id,
-                    name: item.name,
-                    faction: item.faction,
-                    role: item.role,
-                    points: item.points,
-                    keywords: item.keywords ?? [],
-                    storeUrl: item.storeUrl,
-                  })
+                  navigation.navigate("UnitDetails", { id: item._id, unit: item })
                 }
                 onAdd={() =>
                   addUnit({

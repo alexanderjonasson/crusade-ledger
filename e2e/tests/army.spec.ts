@@ -25,7 +25,9 @@ test("build an army and fix what the army check finds", async ({ page }) => {
   await expect(page.getByLabel("Army status: 1 issue")).toBeVisible();
   await expect(page.getByText("5 pts over the limit")).toBeVisible();
 
-  // The army is kept after a reload (which opens the start page)
+  // The army is kept after a reload, and the start page shows it
   await page.reload();
+  await expect(page.getByText("5 pts over the limit")).toBeVisible();
+  await page.goto("/");
   await expect(page.getByText(/^Your army: 6 units, 505 \/ 500 pts/)).toBeVisible();
 });

@@ -93,7 +93,7 @@ describe("UnitsScreen with every unit", () => {
 
     expect(navigation.navigate).toHaveBeenCalledWith(
       "UnitDetails",
-      expect.objectContaining({ id: "3", name: "Hive Tyrant", points: 230, keywords: ["Monster"] }),
+      { id: "3", unit: expect.objectContaining({ name: "Hive Tyrant", points: 230, keywords: ["Monster"] }) },
     );
   });
 

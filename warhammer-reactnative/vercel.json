@@ -2,7 +2,10 @@
   "framework": null,
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/shared/(.*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/(units|army|account|admin)", "destination": "/index.html" },
+    { "source": "/(units|shared)/(.*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

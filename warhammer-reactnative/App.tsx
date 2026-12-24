@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { NavigationContainer, type LinkingOptions } from "@react-navigation/native";
+import { getPathFromState, NavigationContainer, type LinkingOptions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts, Cinzel_700Bold, Cinzel_900Black } from "@expo-google-fonts/cinzel";
@@ -19,9 +19,8 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const BACKGROUND = "#0f1012";
 const APP_TITLE = "Crusade Ledger – Warhammer 40K army builder";
 
-// Web addresses. Only the start page and shared armies get their own URL,
-// so a share link opens straight to the army. Every other screen keeps
-// the address at "/", which means a reload always lands somewhere valid.
+// Web addresses. A new one also needs a rewrite in vercel.json, or opening it
+// directly gives a 404.
 const linking: LinkingOptions<RootStackParamList> = {
   // The old address still works, so links made before the rename keep opening the app
   prefixes: ["https://crusade-ledger.vercel.app", "https://warhammer-army-builder-app.vercel.app"],
@@ -29,16 +28,22 @@ const linking: LinkingOptions<RootStackParamList> = {
     initialRouteName: "Factions",
     screens: {
       Factions: "",
+      Units: "units",
+      UnitDetails: "units/:id",
+      Army: "army",
+      Account: "account",
+      Admin: "admin",
       SharedArmy: "shared/:shareId",
     },
   },
-  getPathFromState(state) {
+  getPathFromState(state, config) {
     const route = state.routes[state.index ?? state.routes.length - 1];
-    if (route?.name === "SharedArmy") {
-      const { shareId } = route.params as RootStackParamList["SharedArmy"];
-      return `/shared/${encodeURIComponent(shareId)}`;
+    // The unit itself is also a param, and doesn't belong in the address
+    if (route?.name === "UnitDetails") {
+      const { id } = route.params as RootStackParamList["UnitDetails"];
+      return `/units/${encodeURIComponent(id)}`;
     }
-    return "/";
+    return getPathFromState(state, config);
   },
 };
 
@@ -77,7 +82,7 @@ export default function App() {
                 <Stack.Screen
                   name="UnitDetails"
                   component={UnitDetailsScreen}
-                  options={({ route }) => ({ title: route.params.name })}
+                  options={({ route }) => ({ title: route.params.unit?.name })}
                 />
                 <Stack.Screen name="Army" component={ArmyScreen} options={{ title: "Your Army" }} />
                 <Stack.Screen name="Account" component={AccountScreen} options={{ title: "My Armies" }} />
