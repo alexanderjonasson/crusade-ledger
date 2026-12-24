@@ -137,7 +137,7 @@ describe("GET /api/admin/stats", () => {
   });
 
   it("counts users, armies and the most used units and factions", async () => {
-    await UnitModel.create([lictor, { ...lictor, name: "Boyz", faction: "Orks", role: "Battleline" as const }]);
+    await UnitModel.create([lictor, { ...lictor, name: "Boyz", faction: "Orks", role: "Battleline" as const, points: 85 }]);
     const { token } = await demoLogin("admin");
     const boyz = { id: "b", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 };
     const created = await request(app)

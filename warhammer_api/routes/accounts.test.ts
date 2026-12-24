@@ -9,6 +9,7 @@ import app from "../app";
 import { connectDB } from "../db";
 import { UserModel } from "../models/user";
 import { ArmyModel } from "../models/army";
+import { UnitModel } from "../models/warhammer";
 import { MAX_ARMIES_PER_USER } from "./armies";
 
 let mongo: MongoMemoryServer;
@@ -17,6 +18,7 @@ beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongo.getUri("warhammer-test");
   process.env.JWT_SECRET = "test-secret-that-is-at-least-32-characters-long";
+  await connectDB();
 }, 120_000); // the first run downloads a MongoDB binary
 
 afterAll(async () => {
@@ -28,8 +30,18 @@ beforeEach(async () => {
   if (mongoose.connection.readyState === 1) {
     await UserModel.deleteMany({});
     await ArmyModel.deleteMany({});
+    await UnitModel.deleteMany({});
+    await UnitModel.create([
+      { _id: BOYZ, name: "Boyz", faction: "Orks", role: "Battleline", points: 85, keywords: [] },
+      { _id: WARBOSS, name: "Warboss", faction: "Orks", role: "HQ", points: 80, keywords: [] },
+      { _id: GHAZGHKULL, name: "Ghazghkull", faction: "Orks", role: "HQ", points: 235, keywords: ["Epic Hero"] },
+    ]);
   }
 });
+
+const BOYZ = "64b000000000000000000001";
+const WARBOSS = "64b000000000000000000002";
+const GHAZGHKULL = "64b000000000000000000003";
 
 const alice = { email: "Alice@Example.com", password: "correct horse battery", displayName: "Alice" };
 const bob = { email: "bob@example.com", password: "another long password", displayName: "Bob" };
@@ -38,9 +50,9 @@ const sampleArmy = {
   name: "Waaagh!",
   pointLimit: 500,
   units: [
-    { id: "u1", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
-    { id: "u1", name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
-    { id: "u2", name: "Warboss", faction: "Orks", role: "HQ", points: 80 },
+    { id: BOYZ, name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
+    { id: BOYZ, name: "Boyz", faction: "Orks", role: "Battleline", points: 85 },
+    { id: WARBOSS, name: "Warboss", faction: "Orks", role: "HQ", points: 80 },
   ],
 };
 
@@ -204,7 +216,7 @@ describe("/api/armies", () => {
 
   it("keeps the Epic Hero mark on units that have it, and only on those", async () => {
     const token = await register();
-    const ghazghkull = { id: "u2", name: "Ghazghkull", faction: "Orks", role: "HQ", points: 235, epicHero: true };
+    const ghazghkull = { id: GHAZGHKULL, name: "Ghazghkull", faction: "Orks", role: "HQ", points: 235, epicHero: true };
     const units = [ghazghkull, sampleArmy.units[0]];
 
     await request(app).post("/api/armies").set(auth(token)).send({ ...sampleArmy, units });
@@ -239,6 +251,39 @@ describe("/api/armies", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual(["name", "pointLimit"]);
+  });
+
+  it("takes what a unit is from the unit list, not from the request", async () => {
+    const token = await register();
+    const save = (unit: object) =>
+      request(app).post("/api/armies").set(auth(token)).send({ ...sampleArmy, units: [unit] });
+
+    const cheaper = await save({ ...sampleArmy.units[0], role: "HQ", points: 1, epicHero: true });
+    expect(cheaper.status).toBe(201);
+    expect(cheaper.body.units).toEqual([sampleArmy.units[0]]);
+
+    const madeUp = await save({ ...sampleArmy.units[0], name: "Visit my site" });
+    expect(madeUp.status).toBe(400);
+    expect(madeUp.body.details).toEqual([
+      { field: "units", message: "Visit my site is not in the unit list any more. Remove it and save again." },
+    ]);
+  });
+
+  it("keeps the units a saved army already had when the unit list changes", async () => {
+    const token = await register();
+    const { body: army } = await request(app).post("/api/armies").set(auth(token)).send(sampleArmy);
+    await UnitModel.updateOne({ _id: BOYZ }, { points: 100 });
+    await UnitModel.deleteOne({ _id: WARBOSS });
+
+    const update = (units: object[]) =>
+      request(app).put(`/api/armies/${army.id}`).set(auth(token)).send({ ...sampleArmy, name: "Renamed", units });
+    const same = await update(sampleArmy.units);
+    expect(same.status).toBe(200);
+    expect(same.body).toMatchObject({ name: "Renamed", units: sampleArmy.units });
+
+    // A copy added after the change has today's points
+    const more = await update([...sampleArmy.units, { ...sampleArmy.units[0], points: 100 }]);
+    expect(more.body.units.map((unit: { points: number }) => unit.points)).toEqual([85, 85, 80, 100]);
   });
 
   it("returns 404 for an id that is not a valid MongoDB id", async () => {

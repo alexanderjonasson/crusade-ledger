@@ -6,7 +6,7 @@ export const UNITS_FILE = path.join(__dirname, "units.json");
 
 // Store links may only point at the official store, so the data file can
 // never send users to some other site.
-function isStoreUrl(value: unknown): boolean {
+export function isStoreUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
