@@ -44,7 +44,7 @@ describe("UnitDetailsScreen", () => {
     expect(screen.getByText("Farseer")).toBeOnTheScreen();
     expect(screen.getByText("Aeldari")).toBeOnTheScreen();
     expect(screen.getByText("70 pts")).toBeOnTheScreen();
-    expect(screen.getByText("Psyker")).toBeOnTheScreen();
+    expect(screen.getByText("Character, Psyker")).toBeOnTheScreen();
   });
 
   it("loads the unit when a link only has its id", async () => {

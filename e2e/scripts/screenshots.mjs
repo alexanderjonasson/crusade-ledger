@@ -34,7 +34,7 @@ await withServers(async () => {
   // A faction's units
   page = await open(960, 680);
   await page.getByRole("button", { name: /^Space Marines, \d+ units$/ }).click();
-  await page.getByText("Add to Army").first().waitFor();
+  await page.getByRole("button", { name: /^Add .* to army$/ }).first().waitFor();
   await save(page, "units.png");
   await page.close();
 

@@ -46,9 +46,11 @@ export function isOverLimit(points: number, limit: PointLimit): boolean {
   return limit !== null && points > limit;
 }
 
-// Sorted, de-duplicated values of one field, for building filter chips.
+// De-duplicated values of one field, for filters and headings: roles in
+// table order, factions by name.
 export function uniqueValues(units: Unit[], field: "faction" | "role"): string[] {
-  return [...new Set(units.map((unit) => unit[field]))].sort();
+  const values = [...new Set(units.map((unit) => unit[field]))].sort();
+  return field === "role" ? values.sort((a, b) => roleRank(a) - roleRank(b)) : values;
 }
 
 // Matches the search text against name, faction, role and keywords.
@@ -69,7 +71,6 @@ export function filterUnits(units: Unit[], filter: UnitFilter): Unit[] {
 
 // The battlefield roles a unit can have, in table order
 export const UNIT_ROLES = ["HQ", "Battleline", "Elite", "Fast Attack", "Heavy Support", "Transport"];
-const ROLE_ORDER = UNIT_ROLES;
 
 // Plain-text army list for sharing, grouped by faction and role, e.g.
 //
@@ -95,7 +96,7 @@ export function formatArmyList(units: ArmyUnit[], limit: PointLimit): string {
     lines.push("", faction.toUpperCase());
     const inFaction = grouped.filter((unit) => unit.faction === faction);
     const roles = [...new Set(inFaction.map((unit) => unit.role))].sort(
-      (a, b) => rank(a) - rank(b),
+      (a, b) => roleRank(a) - roleRank(b),
     );
 
     for (const role of roles) {
@@ -111,7 +112,7 @@ export function formatArmyList(units: ArmyUnit[], limit: PointLimit): string {
 }
 
 // Known roles in table order; anything else goes last
-function rank(role: string): number {
-  const index = ROLE_ORDER.indexOf(role);
-  return index === -1 ? ROLE_ORDER.length : index;
+export function roleRank(role: string): number {
+  const index = UNIT_ROLES.indexOf(role);
+  return index === -1 ? UNIT_ROLES.length : index;
 }

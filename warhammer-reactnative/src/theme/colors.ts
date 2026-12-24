@@ -7,7 +7,17 @@ export const COLORS = {
   heading: "#f3e7c3",
   muted: "#a8a295",
   faint: "#8f897c",
+  points: "#e6dcc0",
   danger: "#ff5c5c",
+  warn: "#f0b44c",
+  ok: "#7bd88f",
+};
+
+// The lines of the ledger: gold over a list, faint between its rows
+export const RULES = {
+  gold: "rgba(212,175,55,0.45)",
+  goldFaint: "rgba(212,175,55,0.25)",
+  faint: "rgba(255,255,255,0.1)",
 };
 
 // "#rrggbb" + alpha, e.g. withAlpha("#ff0000", 0.2) -> "#ff000033"

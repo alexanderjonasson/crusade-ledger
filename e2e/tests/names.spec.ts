@@ -25,7 +25,7 @@ test("buttons and links are named by their words, not their icons", async ({ pag
   await page.getByRole("button", { name: "Add Boyz to army" }).click();
   await expectReadableNames(page);
 
-  await page.getByText("Go to Army Builder").click();
+  await page.getByRole("button", { name: /Your army: / }).click();
   await expect(page.getByLabel(/^Army status:/)).toBeVisible();
   await expectReadableNames(page);
 });

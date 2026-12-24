@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ScrollView, useWindowDimensions } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import MaterialCommunityIcons from "../components/Icon";
 import { useArmy } from "../context/ArmyContext";
-import BackButton from "../components/BackButton";
-import Chip from "../components/Chip";
-import FactionEmblem from "../components/FactionEmblem";
-import ScreenBackground from "../components/ScreenBackground";
-import TintedCard from "../components/TintedCard";
-import SaveArmyPanel from "../components/SaveArmyPanel";
 import ArmyCheck from "../components/ArmyCheck";
-import { GOLD, getFactionColor } from "../theme/factions";
-import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
-import { COLORS, withAlpha } from "../theme/colors";
-import { POINT_LIMITS, formatArmyList, groupArmyUnits, isOverLimit } from "../logic/army";
+import FactionEmblem from "../components/FactionEmblem";
+import PageTitle from "../components/PageTitle";
+import Points from "../components/Points";
+import SaveArmyPanel from "../components/SaveArmyPanel";
+import ScreenBackground from "../components/ScreenBackground";
+import SectionHeader from "../components/SectionHeader";
+import Tab from "../components/Tab";
+import UnitStepper from "../components/UnitStepper";
+import { GOLD } from "../theme/factions";
+import { HEADING_FONT } from "../theme/fonts";
+import { COLORS, RULES } from "../theme/colors";
+import { POINT_LIMITS, formatArmyList, groupArmyUnits, isOverLimit, roleRank } from "../logic/army";
 import { checkArmy, maxCopies } from "../logic/armyRules";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../types";
@@ -23,7 +24,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Army">;
 const CONTENT_MAX_WIDTH = 900;
 // From this width the summary sits beside the units instead of above them
 const WIDE_BREAKPOINT = 1100;
-const WIDE_MAX_WIDTH = 1360;
+const WIDE_MAX_WIDTH = 1240;
 
 export default function ArmyScreen({ navigation }: Props) {
   const {
@@ -38,7 +39,8 @@ export default function ArmyScreen({ navigation }: Props) {
   } = useArmy();
 
   const [copied, setCopied] = useState(false);
-  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE_BREAKPOINT;
 
   // Show "Copied!" for a moment after copying the list
   useEffect(() => {
@@ -52,182 +54,156 @@ export default function ArmyScreen({ navigation }: Props) {
     setCopied(true);
   };
 
-  const groupedUnits = groupArmyUnits(armyUnits);
+  const groupedUnits = groupArmyUnits(armyUnits).sort((a, b) => roleRank(a.role) - roleRank(b.role));
   const report = checkArmy(armyUnits, pointLimit);
   const overLimit = isOverLimit(totalPoints, pointLimit);
   const progress = pointLimit === null ? 0 : Math.min(totalPoints / pointLimit, 1);
-  const pointsColor = overLimit ? COLORS.danger : COLORS.heading;
 
-  const header = (
-    <View style={styles.header}>
-      <TintedCard color={overLimit ? COLORS.danger : GOLD} strength={0.16} style={styles.hero}>
-        <View style={styles.heroTop}>
-          <BackButton onPress={() => navigation.goBack()} />
-          {armyUnits.length > 0 && (
-            <View style={styles.heroActions}>
-              <Pressable
-                onPress={copyList}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.copyButton, pressed && { opacity: 0.8 }]}>
-                <MaterialCommunityIcons
-                  name={copied ? "check" : "content-copy"}
-                  size={16}
-                  color={GOLD}
-                />
-                <Text style={styles.copyText}>{copied ? "Copied!" : "Copy list"}</Text>
-              </Pressable>
-              <Pressable
-                onPress={clearArmy}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.clearButton, pressed && { opacity: 0.8 }]}>
-                <MaterialCommunityIcons name="trash-can-outline" size={16} color={COLORS.danger} />
-                <Text style={styles.clearText}>Clear army</Text>
-              </Pressable>
-            </View>
-          )}
+  const title = (
+    <PageTitle
+      title="Army Builder"
+      subtitle={linkedArmy ? linkedArmy.name : "Your army, checked against the game size"}
+      onBack={() => navigation.goBack()}
+    />
+  );
+
+  const summary = (
+    <View>
+      <Text style={[styles.points, overLimit && { color: COLORS.danger }]}>
+        {totalPoints}
+        <Text style={styles.limit}>{pointLimit !== null && ` / ${pointLimit}`} pts</Text>
+      </Text>
+      {/* The gold line under the points fills up towards the limit */}
+      {pointLimit !== null && (
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              { width: `${progress * 100}%`, backgroundColor: overLimit ? COLORS.danger : GOLD },
+            ]}
+          />
         </View>
-
-        <Text style={styles.title}>Army Builder</Text>
-        <Text style={styles.subtitle}>
-          {linkedArmy ? linkedArmy.name : "Your army, checked against the game size"}
+      )}
+      {overLimit && pointLimit !== null && (
+        <Text style={styles.warning} accessibilityRole="alert">
+          {totalPoints - pointLimit} pts over the {pointLimit} pt limit
         </Text>
+      )}
 
-        <View style={styles.totals}>
-          <Text style={[styles.points, { color: pointsColor }]}>
-            {totalPoints}
-            {pointLimit !== null && <Text style={styles.limit}> / {pointLimit}</Text>}
-            <Text style={styles.limit}> pts</Text>
-          </Text>
-          <Text style={styles.unitCount}>
-            {armyUnits.length} {armyUnits.length === 1 ? "unit" : "units"} from {groupedUnits.length} {groupedUnits.length === 1 ? "datasheet" : "datasheets"}
-          </Text>
-        </View>
+      <View style={styles.limitRow}>
+        <Text style={styles.limitLabel}>Game size</Text>
+        {POINT_LIMITS.map((limit) => (
+          <Tab
+            key={limit}
+            label={String(limit)}
+            accessibilityLabel={`${limit} pts`}
+            selected={pointLimit === limit}
+            onPress={() => setPointLimit(limit)}
+          />
+        ))}
+        <Tab label="No limit" selected={pointLimit === null} onPress={() => setPointLimit(null)} />
+      </View>
 
-        {pointLimit !== null && (
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                { width: `${progress * 100}%`, backgroundColor: overLimit ? COLORS.danger : GOLD },
-              ]}
-            />
-          </View>
-        )}
-        {overLimit && pointLimit !== null && (
-          <Text style={styles.warning} accessibilityRole="alert">
-            {totalPoints - pointLimit} pts over the {pointLimit} pt limit
-          </Text>
-        )}
+      {armyUnits.length > 0 && <ArmyCheck report={report} />}
 
-        <View style={styles.limitRow}>
-          <Text style={styles.limitLabel}>Game size</Text>
-          <Chip label="No limit" selected={pointLimit === null} onPress={() => setPointLimit(null)} />
-          {POINT_LIMITS.map((limit) => (
-            <Chip
-              key={limit}
-              label={`${limit} pts`}
-              selected={pointLimit === limit}
-              onPress={() => setPointLimit(limit)}
-            />
-          ))}
-        </View>
-
-        {armyUnits.length > 0 && <ArmyCheck report={report} />}
-
-        <SaveArmyPanel
-          onLogin={() => navigation.navigate("Account")}
-          onOpenAccount={() => navigation.navigate("Account")}
-        />
-      </TintedCard>
+      <SaveArmyPanel
+        onLogin={() => navigation.navigate("Account")}
+        onOpenAccount={() => navigation.navigate("Account")}
+      />
     </View>
   );
 
   const list = (
-    <FlatList
-      data={groupedUnits}
-      keyExtractor={(item) => item.id}
-      ListHeaderComponent={wide ? undefined : header}
-      ListEmptyComponent={
+    <View>
+      <View style={styles.listHeader}>
+        <SectionHeader title={`${armyUnits.length} ${armyUnits.length === 1 ? "unit" : "units"}`}>
+          {armyUnits.length > 0 && (
+            <>
+              <Pressable onPress={copyList} accessibilityRole="button" style={styles.action}>
+                <Text style={styles.actionText}>{copied ? "Copied!" : "Copy list"}</Text>
+              </Pressable>
+              <Pressable onPress={clearArmy} accessibilityRole="button" style={styles.action}>
+                <Text style={[styles.actionText, { color: COLORS.danger }]}>Clear army</Text>
+              </Pressable>
+            </>
+          )}
+        </SectionHeader>
+      </View>
+
+      {groupedUnits.map(({ count, ...unit }) => (
+        <View key={unit.id} style={styles.row}>
+          {width > 700 && <FactionEmblem faction={unit.faction} size={40} />}
+          <View style={styles.rowInfo}>
+            <Text
+              style={styles.rowName}
+              accessibilityLabel={`${unit.name}, ${count} ${count === 1 ? "copy" : "copies"}`}>
+              {unit.name}
+            </Text>
+            <Text style={styles.rowMeta}>
+              {unit.faction}, {unit.role}
+            </Text>
+            {count > maxCopies(unit) && (
+              <Text style={styles.rowWarning}>
+                Max {maxCopies(unit)} per army ({unit.epicHero ? "Epic Hero" : "Rule of Three"})
+              </Text>
+            )}
+          </View>
+          <Points value={unit.points * count} note={count > 1 ? `${count} × ${unit.points}` : "pts"} />
+          <UnitStepper
+            name={unit.name}
+            count={count}
+            onAdd={() => addUnit(unit)}
+            onRemove={() => removeUnit(unit.id)}
+          />
+        </View>
+      ))}
+
+      {armyUnits.length > 0 ? (
+        <View style={styles.total}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Points value={totalPoints} />
+          <View style={styles.totalEnd} />
+        </View>
+      ) : (
         <View style={styles.emptyState}>
-          <MaterialCommunityIcons name="sword-cross" size={48} color={withAlpha(GOLD, 0.5)} />
           <Text style={styles.emptyText}>No units added yet</Text>
           <Text style={styles.emptySub}>Pick a faction and add units to start building.</Text>
           <Pressable
             style={({ pressed }) => [styles.browseButton, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
             onPress={() => navigation.navigate("Factions")}>
             <Text style={styles.browseText}>Browse factions</Text>
           </Pressable>
         </View>
-      }
-      style={styles.list}
-      contentContainerStyle={wide ? styles.listContentWide : styles.listContent}
-      showsVerticalScrollIndicator={false}
-      renderItem={({ item }) => {
-        const color = getFactionColor(item.faction);
-        const { count, ...unit } = item;
-        const tooMany = count > maxCopies(item);
-
-        return (
-          <TintedCard color={color} style={styles.row}>
-            <FactionEmblem faction={item.faction} size={46} />
-
-            <View style={styles.rowInfo}>
-              <View style={styles.rowTitle} accessible accessibilityLabel={`${item.name}, ${count} ${count === 1 ? "copy" : "copies"}`}>
-                <Text style={styles.rowName} numberOfLines={2}>
-                  {item.name}
-                </Text>
-                {/* Plain font, so "x1" can't be read as the Roman numeral XI */}
-                <Text style={[styles.rowCount, { color }]}>×{count}</Text>
-              </View>
-              <Text style={styles.rowMeta}>
-                {item.faction}, {item.role}
-              </Text>
-              {tooMany && (
-                <Text style={styles.rowWarning}>Max {maxCopies(item)} per army ({item.epicHero ? "Epic Hero" : "Rule of Three"})</Text>
-              )}
-            </View>
-
-            <View style={styles.rowRight}>
-              <Text style={[styles.rowPoints, { color }]}>{item.points * count} pts</Text>
-              <View style={[styles.stepper, { borderColor: withAlpha(color, 0.5) }]}>
-                <Pressable
-                  onPress={() => removeUnit(item.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove one ${item.name}`}
-                  style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
-                  <MaterialCommunityIcons name="minus" size={18} color={color} />
-                </Pressable>
-                <Text style={styles.stepCount}>{count}</Text>
-                <Pressable
-                  onPress={() => addUnit(unit)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Add one ${item.name}`}
-                  style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}>
-                  <MaterialCommunityIcons name="plus" size={18} color={color} />
-                </Pressable>
-              </View>
-            </View>
-          </TintedCard>
-        );
-      }}
-    />
+      )}
+    </View>
   );
 
   return (
     <View style={styles.container}>
       <ScreenBackground accent={overLimit ? COLORS.danger : GOLD} />
       {wide ? (
-        <View style={styles.columns}>
-          <ScrollView
-            style={styles.sidebar}
-            contentContainerStyle={styles.sidebarContent}
-            showsVerticalScrollIndicator={false}>
-            {header}
-          </ScrollView>
-          {list}
+        <View style={styles.page}>
+          {title}
+          {/* Each column scrolls by itself, so the points stay in view beside a long army */}
+          <View style={styles.columns}>
+            <ScrollView
+              style={styles.sidebar}
+              contentContainerStyle={styles.columnContent}
+              showsVerticalScrollIndicator={false}>
+              {summary}
+            </ScrollView>
+            <ScrollView contentContainerStyle={styles.columnContent} showsVerticalScrollIndicator={false}>
+              {list}
+            </ScrollView>
+          </View>
         </View>
       ) : (
-        list
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {title}
+          {summary}
+          <View style={styles.listNarrow}>{list}</View>
+        </ScrollView>
       )}
     </View>
   );
@@ -237,232 +213,161 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  list: {
+  page: {
     flex: 1,
+    width: "100%",
+    maxWidth: WIDE_MAX_WIDTH,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   columns: {
     flex: 1,
     flexDirection: "row",
-    width: "100%",
-    maxWidth: WIDE_MAX_WIDTH,
-    alignSelf: "center",
-    paddingHorizontal: 28,
-    gap: 28,
+    gap: 56,
   },
   sidebar: {
-    width: 440,
+    width: 400,
     flexGrow: 0,
     flexShrink: 0,
   },
-  sidebarContent: {
-    paddingTop: 12,
-    paddingBottom: 30,
+  columnContent: {
+    paddingBottom: 48,
   },
-  listContentWide: {
-    paddingTop: 12,
-    paddingBottom: 30,
-    gap: 12,
-  },
-  listContent: {
+  content: {
     width: "100%",
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: "center",
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
-    gap: 12,
+    paddingBottom: 48,
   },
-  header: {
-    marginBottom: 6,
-  },
-  hero: {
-    padding: 22,
-  },
-  heroTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  title: {
-    color: COLORS.heading,
-    fontFamily: DISPLAY_FONT,
-    fontSize: 34,
-    lineHeight: 42,
-  },
-  subtitle: {
-    color: COLORS.muted,
-    fontSize: 14,
-    marginTop: 2,
-  },
-  totals: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    flexWrap: "wrap",
-    gap: 14,
-    marginTop: 18,
+  listNarrow: {
+    marginTop: 34,
   },
   points: {
-    fontSize: 40,
+    color: COLORS.heading,
+    fontSize: 44,
+    lineHeight: 52,
     fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   limit: {
     color: COLORS.faint,
     fontSize: 20,
-    fontWeight: "700",
-  },
-  unitCount: {
-    color: COLORS.muted,
-    fontSize: 14,
+    fontWeight: "600",
   },
   progressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    height: 4,
+    backgroundColor: RULES.goldFaint,
     marginTop: 12,
-    overflow: "hidden",
+    marginBottom: 8,
   },
   progressFill: {
     height: "100%",
-    borderRadius: 4,
   },
   warning: {
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
-    marginTop: 8,
   },
   limitRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
-    marginTop: 18,
+    columnGap: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: RULES.faint,
   },
   limitLabel: {
     color: COLORS.faint,
-    fontSize: 12,
-    marginRight: 4,
+    fontSize: 13,
   },
-  heroActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-end",
-    gap: 8,
+  listHeader: {
+    minHeight: 52,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: RULES.gold,
   },
-  copyButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: withAlpha(GOLD, 0.5),
+  action: {
+    minHeight: 44,
+    justifyContent: "center",
   },
-  copyText: {
+  actionText: {
     color: GOLD,
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  clearButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.danger, 0.5),
-  },
-  clearText: {
-    color: COLORS.danger,
-    fontWeight: "700",
-    fontSize: 13,
+    fontSize: 14,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    padding: 16,
+    gap: 12,
+    minHeight: 76,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: RULES.faint,
   },
   rowInfo: {
     flex: 1,
   },
   rowName: {
     color: COLORS.text,
-    fontFamily: HEADING_FONT,
     fontSize: 17,
-    lineHeight: 23,
-  },
-  rowTitle: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    flexWrap: "wrap",
-    columnGap: 8,
-  },
-  rowCount: {
-    fontWeight: "800",
-    fontSize: 16,
-  },
-  rowWarning: {
-    color: "#f0b44c",
-    fontSize: 12,
+    lineHeight: 22,
     fontWeight: "700",
-    marginTop: 2,
   },
   rowMeta: {
     color: COLORS.muted,
     fontSize: 13,
-    marginTop: 4,
+    marginTop: 2,
   },
-  rowRight: {
-    alignItems: "flex-end",
-    gap: 8,
+  rowWarning: {
+    color: COLORS.warn,
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 2,
   },
-  rowPoints: {
-    fontSize: 20,
-    fontWeight: "800",
-  },
-  stepper: {
+  total: {
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 999,
+    gap: 12,
+    paddingVertical: 12,
+    marginTop: -1,
+    borderTopWidth: 2,
+    borderTopColor: RULES.gold,
   },
-  stepButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+  totalLabel: {
+    flex: 1,
+    color: COLORS.heading,
+    fontFamily: HEADING_FONT,
+    fontSize: 18,
   },
-  stepCount: {
-    color: COLORS.text,
-    fontWeight: "800",
-    fontSize: 15,
-    minWidth: 20,
-    textAlign: "center",
+  // As wide as the stepper in the rows above
+  totalEnd: {
+    width: 124,
   },
   emptyState: {
-    alignItems: "center",
-    paddingVertical: 48,
+    alignItems: "flex-start",
+    paddingVertical: 28,
     gap: 8,
   },
   emptyText: {
     color: COLORS.text,
-    fontFamily: HEADING_FONT,
-    fontSize: 20,
-    marginTop: 8,
+    fontSize: 17,
+    fontWeight: "700",
   },
   emptySub: {
     color: COLORS.muted,
     fontSize: 14,
-    textAlign: "center",
   },
   browseButton: {
     marginTop: 10,
+    minHeight: 44,
+    justifyContent: "center",
     backgroundColor: GOLD,
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 6,
   },
   browseText: {
     color: "#0f1012",

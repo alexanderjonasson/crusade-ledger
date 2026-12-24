@@ -20,7 +20,7 @@ test("register, save and share an army, then delete the account", async ({ page,
   await page.getByRole("button", { name: /^Orks, \d+ units$/ }).click();
   await page.getByRole("button", { name: "Add Warboss to army" }).click();
   await page.getByRole("button", { name: "Add Boyz to army" }).click();
-  await page.getByText("Go to Army Builder").click();
+  await page.getByRole("button", { name: /Your army: / }).click();
   await page.getByRole("button", { name: "Save to my armies" }).click();
   await page.getByLabel("Army name").fill("Waaagh Test");
   await page.getByRole("button", { name: "Save", exact: true }).click();
