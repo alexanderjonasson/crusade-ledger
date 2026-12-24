@@ -51,7 +51,7 @@ await withServers(async () => {
   }
 
   // The army check: no Warlord yet
-  await page.getByText("Go to Army Builder").click();
+  await page.getByRole("button", { name: /Your army: / }).click();
   await page.getByLabel("Army status: 1 issue").waitFor();
   await snap(2600);
 
@@ -59,10 +59,10 @@ await withServers(async () => {
   await page.goBack();
   await page.getByRole("button", { name: "Add Warboss to army" }).click();
   await snap(900);
-  await page.getByText("Go to Army Builder").click();
+  await page.getByRole("button", { name: /Your army: / }).click();
   await page.getByLabel("Army status: Battle-ready").waitFor();
   await snap(1200);
-  await page.getByText("500 pts", { exact: true }).click();
+  await page.getByRole("button", { name: "500 pts" }).click();
   await snap(2800);
 
   await browser.close();

@@ -18,7 +18,7 @@ test("every page has its own address, also after a reload and with the browser's
 
   await page.goBack();
   await expect(page).toHaveURL("/units?faction=Orks");
-  await page.getByText("Go to Army Builder").click();
+  await page.getByRole("button", { name: /Your army: / }).click();
   await expect(page).toHaveURL("/army");
   await page.reload();
   await expect(page.getByLabel(/^Army status/)).toBeVisible();

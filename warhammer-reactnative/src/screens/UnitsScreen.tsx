@@ -1,28 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  FlatList,
-  StyleSheet,
-  Pressable,
-  useWindowDimensions,
-} from "react-native";
+import { View, Text, ScrollView, SectionList, StyleSheet, Pressable, useWindowDimensions } from "react-native";
 import axios from "axios";
 import { useArmy } from "../context/ArmyContext";
 import { isEpicHero } from "../logic/armyRules";
 import { API_URL } from "../config";
 import { GOLD, getFactionColor, getFactionInfo } from "../theme/factions";
-import { HEADING_FONT } from "../theme/fonts";
-import { COLORS } from "../theme/colors";
-import ArmySummary from "../components/ArmySummary";
-import BackButton from "../components/BackButton";
-import Chip from "../components/Chip";
-import FactionEmblem from "../components/FactionEmblem";
+import { COLORS, RULES } from "../theme/colors";
+import PageTitle from "../components/PageTitle";
 import ScreenBackground from "../components/ScreenBackground";
+import SearchStrip from "../components/SearchStrip";
+import SectionHeader from "../components/SectionHeader";
 import Skeleton from "../components/Skeleton";
-import TintedCard from "../components/TintedCard";
-import UnitCard from "../components/UnitCard";
+import Tab from "../components/Tab";
+import UnitRow from "../components/UnitRow";
 import { EMPTY_FILTER, filterUnits, uniqueValues, type UnitFilter } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList, Unit } from "../types";
@@ -30,15 +20,10 @@ import type { RootStackParamList, Unit } from "../types";
 type Props = NativeStackScreenProps<RootStackParamList, "Units">;
 
 const CONTENT_MAX_WIDTH = 1240;
-const GAP = 16;
+const GAP = 40;
 
-function getColumns(width: number) {
-  if (width > 1100) return 3;
-  if (width > 700) return 2;
-  return 1;
-}
-
-// Lists one faction's units, or every unit when no faction is given
+// Lists one faction's units under their roles, or every unit under its
+// faction when no faction is given
 export default function UnitsScreen({ navigation, route }: Props) {
   // String: an address like ?faction=a&faction=b gives a list
   const faction = route.params?.faction && String(route.params.faction);
@@ -49,21 +34,24 @@ export default function UnitsScreen({ navigation, route }: Props) {
   const [filter, setFilter] = useState<UnitFilter>(() => ({ ...EMPTY_FILTER, query: String(route.params?.query ?? "") }));
   const { armyUnits, addUnit, removeUnit } = useArmy();
   const { width } = useWindowDimensions();
-  const numColumns = getColumns(width);
+  const numColumns = width > 900 ? 2 : 1;
 
   const factions = useMemo(() => uniqueValues(units, "faction"), [units]);
   const roles = useMemo(() => uniqueValues(units, "role"), [units]);
   const visibleUnits = useMemo(() => filterUnits(units, filter), [units, filter]);
-  const isFiltered =
-    filter.query !== "" || filter.faction !== null || filter.role !== null;
 
-  // Fill the last row with spacers so a lone card keeps its width
-  const spacerCount = (numColumns - (visibleUnits.length % numColumns)) % numColumns;
-  const gridItems: (Unit | null)[] = [...visibleUnits, ...Array(spacerCount).fill(null)];
+  // Each section's data is the rows on the page, one or two units wide
+  const groupBy = faction ? "role" : "faction";
+  const sections = uniqueValues(visibleUnits, groupBy).map((title) => {
+    const members = visibleUnits.filter((unit) => unit[groupBy] === title);
+    const rows = Array.from({ length: Math.ceil(members.length / numColumns) }, (_, i) =>
+      members.slice(i * numColumns, (i + 1) * numColumns),
+    );
+    return { title, count: members.length, data: rows };
+  });
 
-  // Tapping the selected chip again clears that filter
-  const toggle = (field: "faction" | "role", value: string) =>
-    setFilter((prev) => ({ ...prev, [field]: prev[field] === value ? null : value }));
+  const choose = (field: "faction" | "role", value: string | null) =>
+    setFilter((prev) => ({ ...prev, [field]: value }));
 
   const loadUnits = useCallback(() => {
     setLoading(true);
@@ -93,20 +81,13 @@ export default function UnitsScreen({ navigation, route }: Props) {
         accessibilityLabel="Loading units..."
         accessibilityRole="progressbar">
         <ScreenBackground accent={accent} />
-        <View style={styles.listContent}>
-          <View style={styles.header}>
-            <Skeleton height={180} radius={16} />
-            <Skeleton height={72} radius={16} />
-            <Skeleton height={46} radius={10} />
-            <Skeleton width="55%" height={34} radius={999} />
-          </View>
-          <View style={styles.skeletonGrid}>
-            {Array.from({ length: numColumns * 2 }, (_, i) => (
-              <View key={i} style={{ width: `${100 / numColumns - 2}%` }}>
-                <Skeleton height={170} radius={16} />
-              </View>
-            ))}
-          </View>
+        <View style={[styles.listContent, styles.skeleton]}>
+          <Skeleton width="60%" height={64} radius={8} />
+          <Skeleton height={60} radius={4} />
+          <Skeleton width="55%" height={24} radius={6} />
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} height={64} radius={4} />
+          ))}
         </View>
       </View>
     );
@@ -124,74 +105,39 @@ export default function UnitsScreen({ navigation, route }: Props) {
     );
   }
 
-  const info = faction ? getFactionInfo(faction) : null;
-
   const header = (
-    <View style={styles.header}>
-      <TintedCard color={accent} strength={0.18} style={styles.hero}>
-        <BackButton onPress={() => navigation.goBack()} />
-        <View style={styles.heroBody}>
-          {faction && <FactionEmblem faction={faction} size={72} />}
-          <View style={styles.heroText}>
-            <Text style={[styles.title, { color: info ? info.color : COLORS.heading }]}>
-              {faction ?? "All Units"}
-            </Text>
-            <Text style={styles.subtitle}>
-              {info ? info.tagline : "Search and filter every unit in every faction."}
-            </Text>
-            <Text style={styles.heroStats}>
-              {units.length} units, {roles.length} roles
-              {!faction && `, ${factions.length} factions`}
-            </Text>
-          </View>
-        </View>
-      </TintedCard>
-
-      <ArmySummary onOpenArmy={() => navigation.navigate("Army")} />
-
-      <View style={styles.filters}>
-        <TextInput
-          value={filter.query}
-          onChangeText={(query) => setFilter((prev) => ({ ...prev, query }))}
-          placeholder={faction ? `Search ${faction} units...` : "Search units, factions or keywords..."}
-          placeholderTextColor="#6f6a60"
-          style={styles.search}
-          accessibilityLabel="Search units"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-        {!faction && (
-          <View style={styles.chipRow}>
-            {factions.map((name) => (
-              <Chip
-                key={name}
-                label={name}
-                color={getFactionColor(name)}
-                selected={filter.faction === name}
-                onPress={() => toggle("faction", name)}
-              />
-            ))}
-          </View>
-        )}
-        <View style={styles.chipRow}>
-          {roles.map((role) => (
-            <Chip
-              key={role}
-              label={role}
-              color={info?.color}
-              selected={filter.role === role}
-              onPress={() => toggle("role", role)}
-            />
+    <View>
+      <PageTitle
+        title={faction ?? "All Units"}
+        subtitle={faction ? getFactionInfo(faction).tagline : "Search and filter every unit in every faction."}
+        faction={faction}
+        onBack={() => navigation.goBack()}
+      />
+      <SearchStrip
+        value={filter.query}
+        onChangeText={(query) => setFilter((prev) => ({ ...prev, query }))}
+        placeholder={faction ? `Search ${units.length} units` : "Search units, factions or keywords"}
+        accessibilityLabel="Search units"
+        onOpenArmy={() => navigation.navigate("Army")}
+      />
+      {/* One row to swipe through on a phone, where 19 factions would push the units off the screen */}
+      {!faction && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.tabs, width > 700 && styles.tabsWrapped]}>
+          <Tab label="All factions" selected={filter.faction === null} onPress={() => choose("faction", null)} />
+          {factions.map((name) => (
+            <Tab key={name} label={name} selected={filter.faction === name} onPress={() => choose("faction", name)} />
           ))}
-          {isFiltered && (
-            <Pressable onPress={() => setFilter(EMPTY_FILTER)}>
-              <Text style={[styles.clearFilters, { color: accent }]}>Clear filters</Text>
-            </Pressable>
-          )}
-        </View>
-        <Text style={styles.resultCount}>
-          {visibleUnits.length} of {units.length} units
-        </Text>
+        </ScrollView>
+      )}
+      <View style={[styles.tabs, styles.tabsWrapped]}>
+        <Tab label="All roles" selected={filter.role === null} onPress={() => choose("role", null)} />
+        {roles.map((role) => (
+          <Tab key={role} label={role} selected={filter.role === role} onPress={() => choose("role", role)} />
+        ))}
       </View>
     </View>
   );
@@ -199,42 +145,55 @@ export default function UnitsScreen({ navigation, route }: Props) {
   return (
     <View style={styles.container}>
       <ScreenBackground accent={accent} />
-      <FlatList
-        data={gridItems}
+      <SectionList
+        sections={sections}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.emptyText}>No units match your filters.</Text>}
-        key={numColumns}
-        numColumns={numColumns}
-        keyExtractor={(item, index) => item?._id ?? `spacer-${index}`}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>No units match your filters.</Text>
+            <Pressable onPress={() => setFilter(EMPTY_FILTER)} accessibilityRole="button" style={styles.clearFilters}>
+              <Text style={styles.clearFiltersText}>Clear filters</Text>
+            </Pressable>
+          </View>
+        }
+        keyExtractor={(row) => row[0]._id}
+        stickySectionHeadersEnabled={false}
         style={styles.list}
         contentContainerStyle={styles.listContent}
-        columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item, index }) => (
-          <View style={styles.cell}>
-            {item && (
-              <UnitCard
-                unit={item}
-                index={index}
-                showFaction={!faction}
-                inArmy={armyUnits.filter((unit) => unit.id === item._id).length}
-                onOpen={() =>
-                  navigation.navigate("UnitDetails", { id: item._id, unit: item })
-                }
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <SectionHeader title={section.title}>
+              {`${section.count} ${section.count === 1 ? "unit" : "units"}`}
+            </SectionHeader>
+          </View>
+        )}
+        renderItem={({ item: row, index }) => (
+          <View style={styles.row}>
+            {row.map((unit, column) => (
+              <UnitRow
+                key={unit._id}
+                unit={unit}
+                note={faction ? (unit.keywords ?? []).join(", ") : unit.role}
+                index={index * numColumns + column}
+                inArmy={armyUnits.filter(({ id }) => id === unit._id).length}
+                onOpen={() => navigation.navigate("UnitDetails", { id: unit._id, unit })}
                 onAdd={() =>
                   addUnit({
-                    id: item._id,
-                    name: item.name,
-                    faction: item.faction,
-                    role: item.role,
-                    points: Number(item.points),
-                    ...(isEpicHero(item.keywords ?? []) && { epicHero: true }),
+                    id: unit._id,
+                    name: unit.name,
+                    faction: unit.faction,
+                    role: unit.role,
+                    points: Number(unit.points),
+                    ...(isEpicHero(unit.keywords ?? []) && { epicHero: true }),
                   })
                 }
-                onRemove={() => removeUnit(item._id)}
+                onRemove={() => removeUnit(unit._id)}
               />
-            )}
+            ))}
+            {/* A lone unit keeps its column */}
+            {row.length < numColumns && <View style={styles.spacer} />}
           </View>
         )}
       />
@@ -246,74 +205,41 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    gap: 14,
-    marginBottom: 18,
-  },
-  hero: {
-    padding: 20,
+  skeleton: {
     gap: 16,
-    alignItems: "flex-start",
   },
-  heroBody: {
+  tabs: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 18,
-    alignSelf: "stretch",
-  },
-  heroText: {
-    flex: 1,
-  },
-  title: {
-    fontFamily: HEADING_FONT,
-    fontSize: 32,
-    lineHeight: 40,
-  },
-  subtitle: {
-    color: COLORS.muted,
-    fontSize: 15,
-    marginTop: 4,
-  },
-  heroStats: {
-    color: COLORS.faint,
-    fontSize: 13,
+    columnGap: 22,
     marginTop: 8,
-    letterSpacing: 0.5,
   },
-  filters: {
-    width: "100%",
-    gap: 10,
-  },
-  search: {
-    backgroundColor: "rgba(23,24,28,0.85)",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: COLORS.text,
-    fontSize: 15,
-  },
-  chipRow: {
-    flexDirection: "row",
+  tabsWrapped: {
     flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
+    maxWidth: "100%",
   },
-  clearFilters: {
-    fontWeight: "700",
-    fontSize: 13,
-    marginLeft: 4,
+  sectionHeader: {
+    marginTop: 26,
+    paddingBottom: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: RULES.gold,
   },
-  resultCount: {
-    color: "#6f6a60",
-    fontSize: 12,
+  empty: {
+    alignItems: "flex-start",
+    marginTop: 26,
   },
   emptyText: {
-    color: COLORS.faint,
-    textAlign: "center",
-    marginTop: 32,
+    color: COLORS.muted,
     fontSize: 15,
+  },
+  clearFilters: {
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  clearFiltersText: {
+    color: GOLD,
+    fontSize: 14,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
   // The list spans the full width so it scrolls wherever the pointer is;
   // only its content is limited in width and centred.
@@ -327,20 +253,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
+    paddingBottom: 48,
   },
   row: {
+    flexDirection: "row",
     gap: GAP,
   },
-  skeletonGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: GAP,
-  },
-  cell: {
+  spacer: {
     flex: 1,
-    marginBottom: GAP,
   },
   center: {
     flex: 1,

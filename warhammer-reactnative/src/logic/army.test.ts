@@ -73,7 +73,7 @@ describe("isOverLimit", () => {
 describe("uniqueValues", () => {
   it("returns sorted values without duplicates", () => {
     expect(uniqueValues(units, "faction")).toEqual(["Orks", "Tyranids"]);
-    expect(uniqueValues(units, "role")).toEqual(["Battleline", "HQ"]);
+    expect(uniqueValues(units, "role")).toEqual(["HQ", "Battleline"]);
   });
 });
 

@@ -43,10 +43,9 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
   if (!user || !token) {
     return (
       <View style={styles.panel}>
-        <MaterialCommunityIcons name="content-save-outline" size={20} color={GOLD} />
         <Text style={styles.text}>Log in to save this army and open it on any device.</Text>
-        <Pressable onPress={onLogin} accessibilityRole="button" style={styles.outlineButton}>
-          <Text style={styles.outlineText}>Log in</Text>
+        <Pressable onPress={onLogin} accessibilityRole="button" style={styles.solidButton}>
+          <Text style={styles.solidText}>Log in</Text>
         </Pressable>
       </View>
     );
@@ -182,15 +181,13 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { marginTop: 18, gap: 8 },
+  wrapper: { gap: 8 },
   panel: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 16,
+    marginTop: 14,
   },
   text: { flex: 1, minWidth: 160, color: COLORS.muted, fontSize: 14 },
   input: {
@@ -199,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(15,16,18,0.7)",
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 9,
     color: COLORS.text,
@@ -207,9 +204,10 @@ const styles = StyleSheet.create({
   },
   solidButton: {
     backgroundColor: GOLD,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    minHeight: 44,
+    justifyContent: "center",
     minWidth: 70,
     alignItems: "center",
   },
@@ -217,9 +215,10 @@ const styles = StyleSheet.create({
   outlineButton: {
     borderWidth: 1,
     borderColor: withAlpha(GOLD, 0.5),
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: "center",
   },
   outlineText: { color: GOLD, fontWeight: "700", fontSize: 14 },
   iconButton: { flexDirection: "row", alignItems: "center", gap: 6 },

@@ -49,16 +49,16 @@ describe("UnitsScreen with every unit", () => {
     );
   });
 
-  it("filters by faction chip and clears the filter again", async () => {
+  it("filters by faction and clears the filter again", async () => {
     await renderUnits();
     await screen.findByText("Boyz");
 
     await fireEvent.press(screen.getByRole("button", { name: "Tyranids" }));
     expect(screen.getByText("Hive Tyrant")).toBeOnTheScreen();
     expect(screen.queryByText("Boyz")).not.toBeOnTheScreen();
-    expect(screen.getByText("1 of 3 units")).toBeOnTheScreen();
+    expect(screen.getByText("1 unit")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText("Clear filters"));
+    await fireEvent.press(screen.getByRole("button", { name: "All factions" }));
     expect(screen.getByText("Boyz")).toBeOnTheScreen();
   });
 
@@ -73,18 +73,23 @@ describe("UnitsScreen with every unit", () => {
 
     await fireEvent.changeText(search, "eldar");
     expect(screen.getByText("No units match your filters.")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("Boyz")).toBeOnTheScreen();
   });
 
   it("updates the army summary when units are added", async () => {
     await renderUnits();
     await screen.findByText("Boyz");
 
-    const addButtons = screen.getAllByText("Add to Army");
-    await fireEvent.press(addButtons[0]);
-    await fireEvent.press(addButtons[0]);
+    expect(screen.queryByRole("button", { name: "Remove Boyz from army" })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Add Boyz to army" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add Boyz to army" }));
+    expect(screen.getByLabelText("2 in army")).toBeOnTheScreen();
+    expect(screen.getByText("Your army: 2 units, 170 pts")).toBeOnTheScreen();
 
-    expect(screen.getByText(/2 units/)).toBeOnTheScreen();
-    expect(screen.getByText(/170 pts/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove Boyz from army" }));
+    expect(screen.getByText("Your army: 1 unit, 85 pts")).toBeOnTheScreen();
   });
 
   it("opens the details screen with the unit's data", async () => {
@@ -125,7 +130,7 @@ describe("UnitsScreen for one faction", () => {
     );
   });
 
-  it("hides the faction chips but keeps the role chips", async () => {
+  it("hides the faction filter but keeps the role filter", async () => {
     await renderUnits("Orks");
     await screen.findByText("Boyz");
 
@@ -145,7 +150,7 @@ describe("UnitsScreen for one faction", () => {
 
   it("opens the army builder from the army summary", async () => {
     await renderUnits("Orks");
-    await fireEvent.press(await screen.findByRole("button", { name: "Go to Army Builder" }));
+    await fireEvent.press(await screen.findByRole("button", { name: /Open the army builder/ }));
 
     expect(navigation.navigate).toHaveBeenCalledWith("Army");
   });

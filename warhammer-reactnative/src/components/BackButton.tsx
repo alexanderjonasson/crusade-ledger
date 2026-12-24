@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, Text, StyleSheet } from "react-native";
+import { GOLD } from "../theme/factions";
 
 type BackButtonProps = {
   onPress: () => void;
@@ -8,26 +9,25 @@ type BackButtonProps = {
 export default function BackButton({ onPress }: BackButtonProps) {
   return (
     <Pressable style={styles.backButton} onPress={onPress} accessibilityRole="button" accessibilityLabel="Back">
-      <Text style={styles.backText}>← Back</Text>
+      <Text style={styles.backText}>
+        ← <Text style={styles.underlined}>Back</Text>
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   backButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: "#1a1b1f",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    alignItems: "center",
+    minHeight: 44,
+    paddingRight: 14,
     justifyContent: "center",
   },
   backText: {
-    color: "#d4af37",
+    color: GOLD,
     fontSize: 14,
     fontWeight: "700",
-    letterSpacing: 0.3,
+  },
+  underlined: {
+    textDecorationLine: "underline",
   },
 });

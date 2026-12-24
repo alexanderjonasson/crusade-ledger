@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TextInput,
   Pressable,
   Linking,
   useWindowDimensions,
@@ -12,14 +11,15 @@ import {
 import axios from "axios";
 import MaterialCommunityIcons from "../components/Icon";
 import FactionCard from "../components/FactionCard";
-import DrawnLine from "../components/DrawnLine";
 import ScreenBackground from "../components/ScreenBackground";
+import SearchStrip from "../components/SearchStrip";
+import SectionHeader from "../components/SectionHeader";
 import Skeleton from "../components/Skeleton";
-import { useArmy } from "../context/ArmyContext";
 import { useAuth } from "../auth/AuthContext";
 import { API_URL } from "../config";
 import { GOLD, groupByAllegiance } from "../theme/factions";
-import { DISPLAY_FONT, HEADING_FONT } from "../theme/fonts";
+import { DISPLAY_FONT } from "../theme/fonts";
+import { RULES } from "../theme/colors";
 import { POINT_LIMITS } from "../logic/army";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { Faction, RootStackParamList } from "../types";
@@ -40,7 +40,6 @@ export default function FactionsScreen({ navigation }: Props) {
   const [factions, setFactions] = useState<Faction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { armyUnits, totalPoints, pointLimit } = useArmy();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState("");
@@ -124,44 +123,21 @@ export default function FactionsScreen({ navigation }: Props) {
             {totalUnits} units, then build an army for a {gameSizes} point game.
           </Text>
 
-          {/* The head of the roster: search the units, and the army so far on one ruled line */}
-          <View style={[styles.roster, !isWide && styles.rosterNarrow]}>
-            <View style={styles.searchBox}>
-              <MaterialCommunityIcons name="magnify" size={20} color="#8f897c" />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                onSubmitEditing={searchUnits}
-                placeholder={`Search all ${totalUnits} units`}
-                placeholderTextColor="#8f897c"
-                accessibilityLabel={`Search all ${totalUnits} units`}
-                returnKeyType="search"
-                autoCorrect={false}
-                autoCapitalize="none"
-                style={styles.searchInput}
-              />
+          <View style={styles.strip}>
+            <SearchStrip
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={searchUnits}
+              placeholder={`Search all ${totalUnits} units`}
+              accessibilityLabel={`Search all ${totalUnits} units`}
+              onOpenArmy={() => navigation.navigate("Army")}>
               <Pressable
                 onPress={searchUnits}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}>
                 <Text style={styles.searchButtonText}>Search</Text>
               </Pressable>
-            </View>
-
-            <Pressable
-              onPress={() => navigation.navigate("Army")}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.armyLine, !isWide && styles.armyLineNarrow, pressed && styles.pressed]}>
-              <Text style={styles.armyLabel}>Army</Text>
-              <Text style={styles.armyText} numberOfLines={1}>
-                {armyUnits.length > 0
-                  ? `Your army: ${armyUnits.length} ${armyUnits.length === 1 ? "unit" : "units"}, ${totalPoints}${
-                      pointLimit !== null ? ` / ${pointLimit}` : ""
-                    } pts`
-                  : "Open the army builder"}
-              </Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={GOLD} />
-            </Pressable>
+            </SearchStrip>
           </View>
 
           <View style={styles.accountLinks}>
@@ -179,12 +155,9 @@ export default function FactionsScreen({ navigation }: Props) {
         {/* Factions grouped by allegiance */}
         {sections.map(({ allegiance, factions: members }, sectionIndex) => (
           <View key={allegiance.name} style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <MaterialCommunityIcons name={allegiance.icon} size={22} color={GOLD} />
-              <Text style={styles.sectionTitle}>{allegiance.name}</Text>
-              <DrawnLine style={styles.sectionLine} delay={200 + sectionIndex * 150} />
-              <Text style={styles.sectionCount}>{members.length} factions</Text>
-            </View>
+            <SectionHeader title={allegiance.name} icon={allegiance.icon} delay={200 + sectionIndex * 150}>
+              {`${members.length} factions`}
+            </SectionHeader>
             <Text style={styles.sectionDescription}>{allegiance.description}</Text>
 
             <View style={styles.grid}>
@@ -267,31 +240,8 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     maxWidth: 560,
   },
-  roster: {
-    flexDirection: "row",
-    alignItems: "stretch",
+  strip: {
     marginTop: 28,
-    borderTopWidth: 2,
-    borderBottomWidth: 1,
-    borderColor: "rgba(212,175,55,0.45)",
-  },
-  rosterNarrow: {
-    flexDirection: "column",
-  },
-  searchBox: {
-    flex: 3,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    color: "#f3f0e8",
-    fontSize: 17,
-    paddingVertical: 8,
   },
   searchButton: {
     backgroundColor: GOLD,
@@ -303,36 +253,6 @@ const styles = StyleSheet.create({
     color: "#0f1012",
     fontWeight: "800",
     fontSize: 15,
-  },
-  armyLine: {
-    flex: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 48,
-    paddingVertical: 10,
-    paddingLeft: 16,
-    borderLeftWidth: 1,
-    borderLeftColor: "rgba(212,175,55,0.25)",
-  },
-  armyLineNarrow: {
-    paddingLeft: 0,
-    borderLeftWidth: 0,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(212,175,55,0.25)",
-  },
-  armyLabel: {
-    color: "#8f897c",
-    fontSize: 12,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-  },
-  armyText: {
-    flex: 1,
-    color: "#f3e7c3",
-    fontWeight: "700",
-    fontSize: 15,
-    fontVariant: ["tabular-nums"],
   },
   accountLinks: {
     flexDirection: "row",
@@ -363,26 +283,6 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 36,
   },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  sectionTitle: {
-    color: "#f3e7c3",
-    fontFamily: HEADING_FONT,
-    fontSize: 24,
-  },
-  sectionLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "rgba(212,175,55,0.25)",
-    marginHorizontal: 6,
-  },
-  sectionCount: {
-    color: "#8f897c",
-    fontSize: 13,
-  },
   sectionDescription: {
     color: "#8f897c",
     fontSize: 14,
@@ -398,7 +298,7 @@ const styles = StyleSheet.create({
     columnGap: GAP,
     marginTop: 8,
     borderTopWidth: 2,
-    borderTopColor: "rgba(212,175,55,0.45)",
+    borderTopColor: RULES.gold,
   },
   footer: {
     borderTopWidth: 1,
