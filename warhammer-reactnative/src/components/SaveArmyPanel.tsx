@@ -103,7 +103,7 @@ export default function SaveArmyPanel({ onLogin, onOpenAccount }: Props) {
             value={name}
             onChangeText={setName}
             placeholder="Army name, e.g. Hive Fleet Kraken"
-            placeholderTextColor="#6f6a60"
+            placeholderTextColor={COLORS.faint}
             accessibilityLabel="Army name"
             autoFocus
             maxLength={60}

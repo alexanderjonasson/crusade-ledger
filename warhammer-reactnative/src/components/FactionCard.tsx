@@ -59,7 +59,7 @@ export default function FactionCard({ name, unitCount, width, number, index = 0,
           <Text style={styles.countLabel}>units</Text>
         </View>
 
-        <MaterialCommunityIcons name="chevron-right" size={20} color={hovered ? info.color : "#5f5b53"} />
+        <MaterialCommunityIcons name="chevron-right" size={20} color={hovered ? info.color : "#8f897c"} />
         <DrawnLine
           style={[styles.rule, { backgroundColor: hovered ? info.color : "rgba(255,255,255,0.1)" }]}
           delay={200 + Math.min(index, 12) * 55}

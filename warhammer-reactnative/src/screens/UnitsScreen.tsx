@@ -98,7 +98,7 @@ export default function UnitsScreen({ navigation, route }: Props) {
       <View style={styles.center}>
         <ScreenBackground accent={accent} />
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.retryButton} onPress={loadUnits}>
+        <Pressable style={styles.retryButton} onPress={loadUnits} accessibilityRole="button">
           <Text style={styles.retryText}>Try again</Text>
         </Pressable>
       </View>
