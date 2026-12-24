@@ -99,7 +99,7 @@ export default function FactionsScreen({ navigation }: Props) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.primaryButton} onPress={loadFactions}>
+        <Pressable style={styles.primaryButton} onPress={loadFactions} accessibilityRole="button">
           <Text style={styles.primaryButtonText}>Try again</Text>
         </Pressable>
       </View>
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   disclaimer: {
-    color: "#5f5b53",
+    color: "#8f897c",
     fontSize: 12,
     textAlign: "center",
   },

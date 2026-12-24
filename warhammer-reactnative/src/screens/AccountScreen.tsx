@@ -205,7 +205,7 @@ function Field({ label, hint, ...input }: FieldProps) {
         accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholderTextColor="#6f6a60"
+        placeholderTextColor={COLORS.faint}
         style={styles.input}
       />
       {hint && <Text style={styles.hint}>{hint}</Text>}

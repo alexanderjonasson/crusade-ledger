@@ -265,7 +265,7 @@ export default function AdminScreen({ navigation }: Props) {
             value={query}
             onChangeText={setQuery}
             placeholder="Search units..."
-            placeholderTextColor="#6f6a60"
+            placeholderTextColor={COLORS.faint}
             accessibilityLabel="Search units"
             autoCapitalize="none"
             autoCorrect={false}
@@ -322,7 +322,7 @@ function Field({ label, hint, ...input }: FieldProps) {
         {...input}
         accessibilityLabel={label}
         autoCorrect={false}
-        placeholderTextColor="#6f6a60"
+        placeholderTextColor={COLORS.faint}
         style={styles.input}
       />
       {hint && <Text style={styles.hint}>{hint}</Text>}
