@@ -21,6 +21,8 @@ type ArmyContextValue = {
   // The account army this army is linked to, if any
   linkedArmy: LinkedArmy | null;
   setLinkedArmy: (linked: LinkedArmy | null) => void;
+  // True when opening another army would lose units that are not in the account
+  hasUnsavedArmy: boolean;
   // Replaces the current army with one opened from the account
   openArmy: (army: { id: string; name: string; units: ArmyUnit[]; pointLimit: PointLimit }) => void;
   // Replaces the current army with a copy that is not linked to any saved army
@@ -33,8 +35,9 @@ const ArmyContext = createContext<ArmyContextValue | null>(null);
 
 export function ArmyProvider({ children }: { children: React.ReactNode }) {
   const [armyUnits, setArmyUnits] = useState<ArmyUnit[]>([]);
-  const [pointLimit, setPointLimit] = useState<PointLimit>(null);
-  const [linkedArmy, setLinkedArmy] = useState<LinkedArmy | null>(null);
+  const [pointLimit, setPointLimitState] = useState<PointLimit>(null);
+  const [linkedArmy, setLinkedArmyState] = useState<LinkedArmy | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   // Restore the army saved from the last visit
@@ -43,8 +46,10 @@ export function ArmyProvider({ children }: { children: React.ReactNode }) {
     loadArmy().then((saved) => {
       if (cancelled) return;
       setArmyUnits(saved.units);
-      setPointLimit(saved.pointLimit);
-      setLinkedArmy(saved.linked ?? null);
+      setPointLimitState(saved.pointLimit);
+      setLinkedArmyState(saved.linked ?? null);
+      // Unknown for an army stored by an older version, so better ask once too often
+      setUnsaved(saved.unsaved !== false);
       setLoaded(true);
     });
     return () => {
@@ -55,39 +60,57 @@ export function ArmyProvider({ children }: { children: React.ReactNode }) {
   // Save every change, but not before the saved army has been restored,
   // or the empty starting state would overwrite it.
   useEffect(() => {
-    if (loaded) saveArmy({ units: armyUnits, pointLimit, linked: linkedArmy });
-  }, [armyUnits, pointLimit, linkedArmy, loaded]);
+    if (loaded) saveArmy({ units: armyUnits, pointLimit, linked: linkedArmy, unsaved });
+  }, [armyUnits, pointLimit, linkedArmy, unsaved, loaded]);
 
   const addUnit = useCallback((unit: ArmyUnit) => {
     setArmyUnits((prev) => [...prev, unit]);
+    setUnsaved(true);
   }, []);
 
   const removeUnit = useCallback((id: string) => {
     setArmyUnits((prev) => removeOne(prev, id));
+    setUnsaved(true);
+  }, []);
+
+  const setPointLimit = useCallback((limit: PointLimit) => {
+    setPointLimitState(limit);
+    setUnsaved(true);
+  }, []);
+
+  // Linked means just saved. Unlinked means the saved copy is gone.
+  const setLinkedArmy = useCallback((linked: LinkedArmy | null) => {
+    setLinkedArmyState(linked);
+    setUnsaved(linked === null);
   }, []);
 
   // Clearing starts a new army, so it is no longer linked to a saved one
   const clearArmy = useCallback(() => {
     setArmyUnits([]);
-    setLinkedArmy(null);
+    setLinkedArmyState(null);
   }, []);
 
   const openArmy = useCallback(
     (army: { id: string; name: string; units: ArmyUnit[]; pointLimit: PointLimit }) => {
       setArmyUnits(army.units);
-      setPointLimit(army.pointLimit);
-      setLinkedArmy({ id: army.id, name: army.name });
+      setPointLimitState(army.pointLimit);
+      setLinkedArmyState({ id: army.id, name: army.name });
+      setUnsaved(false);
     },
     [],
   );
 
   const replaceArmy = useCallback((units: ArmyUnit[], limit: PointLimit) => {
     setArmyUnits(units);
-    setPointLimit(limit);
-    setLinkedArmy(null);
+    setPointLimitState(limit);
+    setLinkedArmyState(null);
+    // Nothing to lose until it is changed: the link still has it
+    setUnsaved(false);
   }, []);
 
   const totalPoints = useMemo(() => getTotalPoints(armyUnits), [armyUnits]);
+
+  const hasUnsavedArmy = unsaved && armyUnits.length > 0;
 
   const value = useMemo(
     () => ({
@@ -100,11 +123,26 @@ export function ArmyProvider({ children }: { children: React.ReactNode }) {
       setPointLimit,
       linkedArmy,
       setLinkedArmy,
+      hasUnsavedArmy,
       openArmy,
       replaceArmy,
       loaded,
     }),
-    [armyUnits, addUnit, removeUnit, clearArmy, totalPoints, pointLimit, linkedArmy, openArmy, replaceArmy, loaded],
+    [
+      armyUnits,
+      addUnit,
+      removeUnit,
+      clearArmy,
+      totalPoints,
+      pointLimit,
+      setPointLimit,
+      linkedArmy,
+      setLinkedArmy,
+      hasUnsavedArmy,
+      openArmy,
+      replaceArmy,
+      loaded,
+    ],
   );
 
   return <ArmyContext.Provider value={value}>{children}</ArmyContext.Provider>;

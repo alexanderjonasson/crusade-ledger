@@ -21,10 +21,11 @@ type Props = NativeStackScreenProps<RootStackParamList, "SharedArmy">;
 // Read-only view of an army someone shared with a link
 export default function SharedArmyScreen({ navigation, route }: Props) {
   const { shareId } = route.params;
-  const { replaceArmy } = useArmy();
+  const { replaceArmy, hasUnsavedArmy } = useArmy();
   const [army, setArmy] = useState<SharedArmyRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -101,17 +102,27 @@ export default function SharedArmyScreen({ navigation, route }: Props) {
                   {army.units.length} units, {factions.join(", ")}
                 </Text>
 
+                {confirming && (
+                  <Text style={styles.warning} accessibilityRole="alert">
+                    The army you are building has changes that aren&apos;t saved. This one would replace it.
+                  </Text>
+                )}
                 <View style={styles.actions}>
                   <Pressable
                     onPress={() => {
+                      if (hasUnsavedArmy && !confirming) {
+                        setConfirming(true);
+                        return;
+                      }
+                      setConfirming(false);
                       replaceArmy(army.units, army.pointLimit);
                       navigation.navigate("Army");
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="Use this army"
+                    accessibilityLabel={confirming ? "Replace my army" : "Use this army"}
                     style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}>
                     <MaterialCommunityIcons name="sword" size={18} color="#0f1012" />
-                    <Text style={styles.primaryText}>Use this army</Text>
+                    <Text style={styles.primaryText}>{confirming ? "Replace my army" : "Use this army"}</Text>
                   </Pressable>
                   <Pressable
                     onPress={async () => {
@@ -169,6 +180,7 @@ const styles = StyleSheet.create({
   strong: { color: COLORS.text, fontWeight: "700" },
   points: { color: COLORS.heading, fontSize: 38, fontWeight: "800", marginTop: 10 },
   limit: { color: COLORS.faint, fontSize: 20, fontWeight: "700" },
+  warning: { color: COLORS.danger, fontWeight: "700", marginTop: 10 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
   primaryButton: {
     flexDirection: "row",

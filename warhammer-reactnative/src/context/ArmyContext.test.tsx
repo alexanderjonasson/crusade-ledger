@@ -66,6 +66,26 @@ describe("ArmyContext", () => {
     expect(second.result.current.pointLimit).toBe(2000);
   });
 
+  it("knows when the army has changes that aren't in the account", async () => {
+    const { result } = await renderArmy();
+    expect(result.current.hasUnsavedArmy).toBe(false);
+
+    await act(() => result.current.addUnit(boyz));
+    expect(result.current.hasUnsavedArmy).toBe(true);
+
+    await act(() => result.current.setLinkedArmy({ id: "a1", name: "Waaagh!" })); // saved
+    expect(result.current.hasUnsavedArmy).toBe(false);
+
+    await act(() => result.current.setPointLimit(500));
+    expect(result.current.hasUnsavedArmy).toBe(true);
+
+    await act(() => result.current.openArmy({ id: "a2", name: "Green Tide", units: [boyz], pointLimit: null }));
+    expect(result.current.hasUnsavedArmy).toBe(false);
+
+    await act(() => result.current.setLinkedArmy(null)); // the saved copy was deleted
+    expect(result.current.hasUnsavedArmy).toBe(true);
+  });
+
   it("throws a clear error when used outside the provider", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     await expect(renderHook(() => useArmy())).rejects.toThrow(
